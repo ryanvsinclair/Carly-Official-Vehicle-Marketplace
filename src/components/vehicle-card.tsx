@@ -70,7 +70,7 @@ export function VehicleCard({ vehicle, index = 0 }: VehicleCardProps) {
                 handleSave();
               }}
               className={cn(
-                "p-3 rounded-full backdrop-blur-xl transition-all",
+                "p-3 rounded-full backdrop-blur-xl transition-all duration-200 hover:scale-110 active:scale-95",
                 saved
                   ? "bg-red-500/90 text-white"
                   : theme === "dark"
@@ -87,7 +87,7 @@ export function VehicleCard({ vehicle, index = 0 }: VehicleCardProps) {
                 setModalOpen(true);
               }}
               className={cn(
-                "p-3 rounded-full backdrop-blur-xl transition-all",
+                "p-3 rounded-full backdrop-blur-xl transition-all duration-200 hover:scale-110 active:scale-95",
                 theme === "dark"
                   ? "bg-secondary/80 text-foreground hover:bg-secondary"
                   : "bg-white/80 text-foreground hover:bg-white"

@@ -10,7 +10,7 @@ export default function ExplorePage() {
       <Navigation />
       
       {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-8 py-20 mt-24">
+      <main className="max-w-7xl mx-auto px-8 py-20 mt-24 fade-in">
         {/* Section Header */}
         <div className="mb-12">
           <h2 className="text-5xl font-bold mb-4 gradient-text">
@@ -22,7 +22,7 @@ export default function ExplorePage() {
         </div>
 
         {/* Grid Layout */}
-        <div className="w-full">
+        <div className="w-full scale-in">
           <VehicleGrid vehicles={[]} />
         </div>
       </main>

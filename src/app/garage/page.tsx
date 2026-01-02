@@ -1,136 +1,107 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { Navigation } from "@/components/navigation";
 import { Footer } from "@/components/footer";
-import { VehicleCard } from "@/components/vehicle-card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Calendar, Clock } from "lucide-react";
-import { useTheme } from "next-themes";
-import { cn } from "@/lib/utils";
-
-const savedVehicles: any[] = [];
-
-const appointments: any[] = [];
+import { useRouter } from "next/navigation";
+import { supabase } from "@/lib/supabase";
 
 export default function GaragePage() {
-  const { theme } = useTheme();
+  const router = useRouter();
+  const [user, setUser] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState("saved");
+
+  const tabs = [
+    { id: "saved", label: "Saved" },
+    { id: "personal", label: "Personal" },
+  ];
+
+  useEffect(() => {
+    checkUser();
+  }, []);
+
+  const checkUser = async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      router.push("/");
+    } else {
+      setUser(user);
+    }
+    setLoading(false);
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen">
       <Navigation />
       
-      <main className="flex-1 mt-24 px-8 pb-20">
-        <div className="max-w-7xl mx-auto">
-          <h1 className="text-5xl font-bold mb-8 gradient-text">My Garage</h1>
+      <main className="max-w-7xl mx-auto px-8 py-20 mt-24 fade-in">
+        <div className="mb-12">
+          <h1 className="text-5xl font-bold mb-4 gradient-text">
+            My Garage
+          </h1>
+          <p className="text-lg text-muted-foreground">
+            Manage your vehicles
+          </p>
+        </div>
 
-          <Tabs defaultValue="saved" className="w-full">
-            <TabsList className="mb-8">
-              <TabsTrigger value="saved" className="px-8 py-3">
-                Saved Vehicles
-              </TabsTrigger>
-              <TabsTrigger value="appointments" className="px-8 py-3">
-                Appointments
-              </TabsTrigger>
-              <TabsTrigger value="listings" className="px-8 py-3">
-                My Listings
-              </TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="saved">
-              {savedVehicles.length > 0 ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
-                  {savedVehicles.map((vehicle, index) => (
-                    <VehicleCard key={vehicle.id} vehicle={{ ...vehicle, saved: true }} index={index} />
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center py-20">
-                  <p className="text-xl text-muted-foreground">No saved vehicles yet</p>
-                  <p className="text-sm text-muted-foreground mt-2">
-                    Start exploring and save your favorite vehicles
-                  </p>
-                </div>
+        {/* Tab Navigation */}
+        <div className="flex gap-4 mb-8 border-b border-border/50">
+          {tabs.map((tab, index) => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              style={{ animationDelay: `${index * 50}ms` }}
+              className={`px-6 py-3 font-medium transition-all duration-200 relative hover:scale-105 fade-in ${
+                activeTab === tab.id
+                  ? "text-primary"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {tab.label}
+              {activeTab === tab.id && (
+                <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-500 scale-in" />
               )}
-            </TabsContent>
+            </button>
+          ))}
+        </div>
 
-            <TabsContent value="appointments">
-              {appointments.length > 0 ? (
-                <div className="space-y-4">
-                  {appointments.map((appt) => (
-                    <div
-                      key={appt.id}
-                      className={cn(
-                        "rounded-2xl p-6 border border-border/50",
-                        theme === "dark" ? "bg-card" : "bg-white"
-                      )}
-                    >
-                      <div className="flex items-start justify-between">
-                        <div className="flex-1">
-                          <h3 className="text-xl font-bold mb-2">{appt.vehicle}</h3>
-                          
-                          <div className="space-y-2 text-muted-foreground">
-                            <div className="flex items-center gap-2">
-                              <Calendar className="w-4 h-4" />
-                              <span>{appt.date}</span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <Clock className="w-4 h-4" />
-                              <span>{appt.time}</span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <span>📍</span>
-                              <span>{appt.location}</span>
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="flex flex-col items-end gap-4">
-                          <span
-                            className={cn(
-                              "px-4 py-2 rounded-full text-sm font-medium",
-                              appt.status === "confirmed"
-                                ? "bg-green-500/20 text-green-500"
-                                : "bg-yellow-500/20 text-yellow-500"
-                            )}
-                          >
-                            {appt.status === "confirmed" ? "Confirmed" : "Pending"}
-                          </span>
-
-                          <div className="flex gap-2">
-                            <button className="px-4 py-2 rounded-lg border border-border hover:bg-secondary/50 transition-colors text-sm">
-                              Reschedule
-                            </button>
-                            <button className="px-4 py-2 rounded-lg bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-500 text-white hover:opacity-90 transition-opacity text-sm">
-                              View Details
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center py-20">
-                  <p className="text-xl text-muted-foreground">No upcoming appointments</p>
-                  <p className="text-sm text-muted-foreground mt-2">
-                    Schedule a test drive to get started
-                  </p>
-                </div>
-              )}
-            </TabsContent>
-
-            <TabsContent value="listings">
-              <div className="text-center py-20">
-                <p className="text-xl text-muted-foreground">No active listings</p>
-                <p className="text-sm text-muted-foreground mt-2">
-                  List your vehicle to reach premium buyers
+        {/* Tab Content */}
+        <div className="mt-8 fade-up">
+          {activeTab === "saved" && (
+            <div>
+              <p className="text-muted-foreground mb-4">Saved vehicles from public marketplace</p>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <p className="text-muted-foreground col-span-full text-center py-12">
+                  No saved vehicles yet
                 </p>
-                <button className="mt-6 px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-500 text-white font-medium hover:opacity-90 transition-opacity">
-                  Create Listing
+              </div>
+            </div>
+          )}
+          
+          {activeTab === "personal" && (
+            <div>
+              <div className="flex justify-between items-center mb-6">
+                <p className="text-muted-foreground">Your staging area for listing creation</p>
+                <button className="px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-500 text-white hover:opacity-90 hover:scale-105 active:scale-95 transition-all duration-200">
+                  Upload Vehicle
                 </button>
               </div>
-            </TabsContent>
-          </Tabs>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <p className="text-muted-foreground col-span-full text-center py-12">
+                  No vehicles in staging
+                </p>
+              </div>
+            </div>
+          )}
         </div>
       </main>
 

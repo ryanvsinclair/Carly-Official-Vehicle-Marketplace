@@ -30,7 +30,7 @@ const mockMessages: Message[] = [];
 
 export default function MessagesPage() {
   const { theme } = useTheme();
-  const [selectedConv, setSelectedConv] = useState<string>(mockConversations[0].id);
+  const [selectedConv, setSelectedConv] = useState<string>(mockConversations[0]?.id || "");
   const [messageText, setMessageText] = useState("");
 
   const selectedConversation = mockConversations.find(c => c.id === selectedConv);
@@ -39,12 +39,12 @@ export default function MessagesPage() {
     <div className="min-h-screen flex flex-col">
       <Navigation />
       
-      <main className="flex-1 mt-24 px-8 pb-20">
+      <main className="flex-1 mt-24 px-8 pb-20 fade-in">
         <div className="max-w-7xl mx-auto">
           <h1 className="text-5xl font-bold mb-8 gradient-text">Messages</h1>
 
           <div className={cn(
-            "rounded-2xl overflow-hidden flex h-[700px]",
+            "rounded-2xl overflow-hidden flex h-[700px] scale-in",
             theme === "dark" ? "bg-card" : "bg-white"
           )}>
             {/* Conversations List */}
@@ -56,7 +56,7 @@ export default function MessagesPage() {
                   <input
                     type="text"
                     placeholder="Search conversations..."
-                    className="w-full pl-10 pr-4 py-2 rounded-lg bg-secondary/50 border border-border/50 outline-none focus:ring-2 focus:ring-primary/50"
+                    className="w-full pl-10 pr-4 py-2 rounded-lg bg-secondary/50 border border-border/50 outline-none focus:ring-2 focus:ring-primary/50 transition-all duration-200 focus:scale-[1.02]"
                   />
                 </div>
               </div>
@@ -68,7 +68,7 @@ export default function MessagesPage() {
                     key={conv.id}
                     onClick={() => setSelectedConv(conv.id)}
                     className={cn(
-                      "w-full p-4 border-b border-border/50 text-left transition-colors",
+                      "w-full p-4 border-b border-border/50 text-left transition-all duration-200 hover:scale-[1.02]",
                       selectedConv === conv.id
                         ? "bg-secondary/50"
                         : "hover:bg-secondary/30"
@@ -132,7 +132,7 @@ export default function MessagesPage() {
                   >
                     <div
                       className={cn(
-                        "max-w-[70%] rounded-2xl px-4 py-3",
+                        "max-w-[70%] rounded-2xl px-4 py-3 scale-in",
                         msg.sender === "user"
                           ? "bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-500 text-white"
                           : theme === "dark"
@@ -160,9 +160,9 @@ export default function MessagesPage() {
                     value={messageText}
                     onChange={(e) => setMessageText(e.target.value)}
                     placeholder="Type a message..."
-                    className="flex-1 px-4 py-3 rounded-xl bg-secondary/50 border border-border/50 outline-none focus:ring-2 focus:ring-primary/50"
+                    className="flex-1 px-4 py-3 rounded-xl bg-secondary/50 border border-border/50 outline-none focus:ring-2 focus:ring-primary/50 transition-all duration-200 focus:scale-[1.01]"
                   />
-                  <button className="p-3 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-500 text-white hover:opacity-90 transition-opacity">
+                  <button className="p-3 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-500 text-white hover:opacity-90 hover:scale-110 active:scale-95 transition-all duration-200">
                     <Send className="w-5 h-5" />
                   </button>
                 </div>

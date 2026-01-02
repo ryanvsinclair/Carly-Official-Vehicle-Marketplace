@@ -13,6 +13,7 @@ const navLinks = [
   { href: "/", label: "Home" },
   { href: "/explore", label: "Explore" },
   { href: "/messages", label: "Messages", protected: true },
+  { href: "/appointments", label: "Appointments", protected: true },
   { href: "/garage", label: "My Garage", protected: true },
 ];
 
@@ -60,7 +61,7 @@ export function Navigation() {
       <nav className="fixed top-0 left-0 right-0 z-50 px-8 py-6">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           {/* Logo */}
-          <Link href="/" className="text-2xl font-bold gradient-text">
+          <Link href="/" className="text-2xl font-bold gradient-text transition-all duration-200 hover:scale-105 active:scale-95">
             Carly
           </Link>
 
@@ -99,13 +100,13 @@ export function Navigation() {
             {mounted && (
               <button
                 onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-                className="p-2 rounded-full hover:bg-secondary/50 transition-all duration-200"
+                className="p-2 rounded-full hover:bg-secondary/50 transition-all duration-200 hover:scale-110 active:scale-95 hover:rotate-12"
                 aria-label="Toggle theme"
               >
                 {theme === "dark" ? (
-                  <Sun className="w-5 h-5" />
+                  <Sun className="w-5 h-5 transition-transform duration-300" />
                 ) : (
-                  <Moon className="w-5 h-5" />
+                  <Moon className="w-5 h-5 transition-transform duration-300" />
                 )}
               </button>
             )}

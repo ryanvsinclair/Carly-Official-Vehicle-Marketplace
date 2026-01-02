@@ -13,19 +13,19 @@ export function Footer() {
           <div className="flex items-center gap-8">
             <Link
               href="/privacy"
-              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+              className="text-sm text-muted-foreground hover:text-foreground transition-all duration-200 hover:scale-105"
             >
               Privacy
             </Link>
             <Link
               href="/terms"
-              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+              className="text-sm text-muted-foreground hover:text-foreground transition-all duration-200 hover:scale-105"
             >
               Terms
             </Link>
             <Link
               href="/contact"
-              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+              className="text-sm text-muted-foreground hover:text-foreground transition-all duration-200 hover:scale-105"
             >
               Contact
             </Link>
@@ -37,7 +37,7 @@ export function Footer() {
               href="https://twitter.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-muted-foreground hover:text-foreground transition-colors"
+              className="text-muted-foreground hover:text-foreground transition-all duration-200 hover:scale-110"
               aria-label="Twitter"
             >
               <Twitter className="w-5 h-5" />
@@ -46,7 +46,7 @@ export function Footer() {
               href="https://github.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-muted-foreground hover:text-foreground transition-colors"
+              className="text-muted-foreground hover:text-foreground transition-all duration-200 hover:scale-110"
               aria-label="GitHub"
             >
               <Github className="w-5 h-5" />
@@ -55,7 +55,7 @@ export function Footer() {
               href="https://linkedin.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-muted-foreground hover:text-foreground transition-colors"
+              className="text-muted-foreground hover:text-foreground transition-all duration-200 hover:scale-110"
               aria-label="LinkedIn"
             >
               <Linkedin className="w-5 h-5" />

@@ -19,6 +19,16 @@ export default function ProfilePage() {
   const [saving, setSaving] = useState(false);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [newEmail, setNewEmail] = useState("");
+  const [emailUpdateLoading, setEmailUpdateLoading] = useState(false);
+  const [emailUpdateMessage, setEmailUpdateMessage] = useState("");
+  const [emailUpdateError, setEmailUpdateError] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordUpdateLoading, setPasswordUpdateLoading] = useState(false);
+  const [passwordUpdateMessage, setPasswordUpdateMessage] = useState("");
+  const [passwordUpdateError, setPasswordUpdateError] = useState("");
 
   useEffect(() => {
     checkUser();
@@ -71,6 +81,62 @@ export default function ProfilePage() {
     router.push("/");
   };
 
+  const handleUpdateEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newEmail || newEmail === user?.email) return;
+    
+    setEmailUpdateLoading(true);
+    setEmailUpdateError("");
+    setEmailUpdateMessage("");
+
+    try {
+      const { error } = await supabase.auth.updateUser({
+        email: newEmail
+      });
+      
+      if (error) throw error;
+      
+      setEmailUpdateMessage("Confirmation email sent! Please check your inbox to verify your new email address.");
+      setNewEmail("");
+    } catch (err: any) {
+      setEmailUpdateError(err.message);
+    } finally {
+      setEmailUpdateLoading(false);
+    }
+  };
+
+  const handleUpdatePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordUpdateLoading(true);
+    setPasswordUpdateError("");
+    setPasswordUpdateMessage("");
+
+    try {
+      if (newPassword !== confirmPassword) {
+        throw new Error("New passwords do not match");
+      }
+
+      if (newPassword.length < 6) {
+        throw new Error("Password must be at least 6 characters");
+      }
+
+      const { error } = await supabase.auth.updateUser({
+        password: newPassword
+      });
+      
+      if (error) throw error;
+      
+      setPasswordUpdateMessage("Password updated successfully!");
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+    } catch (err: any) {
+      setPasswordUpdateError(err.message);
+    } finally {
+      setPasswordUpdateLoading(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -85,19 +151,19 @@ export default function ProfilePage() {
     <div className="min-h-screen flex flex-col">
       <Navigation />
       
-      <main className="flex-1 mt-24 px-8 pb-20">
+      <main className="flex-1 mt-24 px-8 pb-20 fade-in">
         <div className="max-w-5xl mx-auto">
           <h1 className="text-5xl font-bold mb-8 gradient-text">Profile</h1>
 
           <Tabs defaultValue="account" className="w-full">
             <TabsList className="mb-8">
-              <TabsTrigger value="account" className="px-8 py-3">
+              <TabsTrigger value="account" className="px-8 py-3 transition-all duration-200 hover:scale-105">
                 Account
               </TabsTrigger>
-              <TabsTrigger value="preferences" className="px-8 py-3">
+              <TabsTrigger value="preferences" className="px-8 py-3 transition-all duration-200 hover:scale-105">
                 Preferences
               </TabsTrigger>
-              <TabsTrigger value="security" className="px-8 py-3">
+              <TabsTrigger value="security" className="px-8 py-3 transition-all duration-200 hover:scale-105">
                 Security
               </TabsTrigger>
             </TabsList>
@@ -105,7 +171,7 @@ export default function ProfilePage() {
             <TabsContent value="account">
               <div
                 className={cn(
-                  "rounded-2xl p-8",
+                  "rounded-2xl p-8 scale-in",
                   theme === "dark" ? "bg-card" : "bg-white"
                 )}
               >
@@ -116,13 +182,13 @@ export default function ProfilePage() {
                   </div>
                   <div>
                     <h2 className="text-2xl font-bold mb-2">{profile?.name || user?.email || "User"}</h2>
-                    <button className="text-sm text-primary hover:underline">
+                    <button className="text-sm text-primary hover:underline transition-all duration-200 hover:scale-105">
                       Change profile picture
                     </button>
                   </div>
                   <button
                     onClick={handleSignOut}
-                    className="ml-auto flex items-center gap-2 px-4 py-2 rounded-xl border border-border hover:bg-secondary/50 transition-colors"
+                    className="ml-auto flex items-center gap-2 px-4 py-2 rounded-xl border border-border hover:bg-secondary/50 transition-all duration-200 hover:scale-105 active:scale-95"
                   >
                     <LogOut className="w-4 h-4" />
                     Sign Out
@@ -141,7 +207,7 @@ export default function ProfilePage() {
                         type="text"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
-                        className="w-full px-4 py-3 rounded-xl bg-secondary/50 border border-border/50 outline-none focus:ring-2 focus:ring-primary/50"
+                        className="w-full px-4 py-3 rounded-xl bg-secondary/50 border border-border/50 outline-none focus:ring-2 focus:ring-primary/50 transition-all duration-200 focus:scale-[1.02]"
                       />
                     </div>
                     <div>
@@ -153,7 +219,7 @@ export default function ProfilePage() {
                         type="tel"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
-                        className="w-full px-4 py-3 rounded-xl bg-secondary/50 border border-border/50 outline-none focus:ring-2 focus:ring-primary/50"
+                        className="w-full px-4 py-3 rounded-xl bg-secondary/50 border border-border/50 outline-none focus:ring-2 focus:ring-primary/50 transition-all duration-200 focus:scale-[1.02]"
                       />
                     </div>
                   </div>
@@ -161,7 +227,7 @@ export default function ProfilePage() {
                   <div>
                     <label className="flex items-center gap-2 text-sm font-medium mb-2">
                       <Mail className="w-4 h-4" />
-                      Email
+                      Current Email
                     </label>
                     <input
                       type="email"
@@ -169,6 +235,35 @@ export default function ProfilePage() {
                       disabled
                       className="w-full px-4 py-3 rounded-xl bg-secondary/30 border border-border/50 outline-none cursor-not-allowed opacity-70"
                     />
+                  </div>
+
+                  <div>
+                    <label className="flex items-center gap-2 text-sm font-medium mb-2">
+                      <Mail className="w-4 h-4" />
+                      Update Email
+                    </label>
+                    <form onSubmit={handleUpdateEmail} className="flex gap-2">
+                      <input
+                        type="email"
+                        value={newEmail}
+                        onChange={(e) => setNewEmail(e.target.value)}
+                        placeholder="Enter new email address"
+                        className="flex-1 px-4 py-3 rounded-xl bg-secondary/50 border border-border/50 outline-none focus:ring-2 focus:ring-primary/50 transition-all duration-200 focus:scale-[1.02]"
+                      />
+                      <button
+                        type="submit"
+                        disabled={emailUpdateLoading || !newEmail}
+                        className="px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-500 text-white hover:opacity-90 hover:scale-105 active:scale-95 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 whitespace-nowrap"
+                      >
+                        {emailUpdateLoading ? "Updating..." : "Update"}
+                      </button>
+                    </form>
+                    {emailUpdateMessage && (
+                      <p className="mt-2 text-sm text-green-500 fade-in">{emailUpdateMessage}</p>
+                    )}
+                    {emailUpdateError && (
+                      <p className="mt-2 text-sm text-red-500 fade-in">{emailUpdateError}</p>
+                    )}
                   </div>
                 </div>
 
@@ -178,14 +273,14 @@ export default function ProfilePage() {
                       setName(profile?.name || "");
                       setPhone(profile?.phone || "");
                     }}
-                    className="px-6 py-3 rounded-xl border border-border hover:bg-secondary/50 transition-colors"
+                    className="px-6 py-3 rounded-xl border border-border hover:bg-secondary/50 transition-all duration-200 hover:scale-105 active:scale-95"
                   >
                     Cancel
                   </button>
                   <button 
                     onClick={handleUpdateProfile}
                     disabled={saving}
-                    className="px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-500 text-white hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-500 text-white hover:opacity-90 hover:scale-105 active:scale-95 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
                   >
                     {saving ? "Saving..." : "Save Changes"}
                   </button>
@@ -247,7 +342,7 @@ export default function ProfilePage() {
                   theme === "dark" ? "bg-card" : "bg-white"
                 )}
               >
-                <div className="space-y-8">
+                <form onSubmit={handleUpdatePassword} className="space-y-8">
                   {/* Password */}
                   <div>
                     <div className="flex items-center gap-2 mb-4">
@@ -261,7 +356,9 @@ export default function ProfilePage() {
                         </label>
                         <input
                           type="password"
-                          className="w-full px-4 py-3 rounded-xl bg-secondary/50 border border-border/50 outline-none focus:ring-2 focus:ring-primary/50"
+                          value={currentPassword}
+                          onChange={(e) => setCurrentPassword(e.target.value)}
+                          className="w-full px-4 py-3 rounded-xl bg-secondary/50 border border-border/50 outline-none focus:ring-2 focus:ring-primary/50 transition-all duration-200 focus:scale-[1.02]"
                         />
                       </div>
                       <div>
@@ -270,7 +367,10 @@ export default function ProfilePage() {
                         </label>
                         <input
                           type="password"
-                          className="w-full px-4 py-3 rounded-xl bg-secondary/50 border border-border/50 outline-none focus:ring-2 focus:ring-primary/50"
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          className="w-full px-4 py-3 rounded-xl bg-secondary/50 border border-border/50 outline-none focus:ring-2 focus:ring-primary/50 transition-all duration-200 focus:scale-[1.02]"
+                          required
                         />
                       </div>
                       <div>
@@ -279,10 +379,20 @@ export default function ProfilePage() {
                         </label>
                         <input
                           type="password"
-                          className="w-full px-4 py-3 rounded-xl bg-secondary/50 border border-border/50 outline-none focus:ring-2 focus:ring-primary/50"
+                          value={confirmPassword}
+                          onChange={(e) => setConfirmPassword(e.target.value)}
+                          className="w-full px-4 py-3 rounded-xl bg-secondary/50 border border-border/50 outline-none focus:ring-2 focus:ring-primary/50 transition-all duration-200 focus:scale-[1.02]"
+                          required
                         />
                       </div>
                     </div>
+                    
+                    {passwordUpdateMessage && (
+                      <p className="mt-4 text-sm text-green-500 fade-in">{passwordUpdateMessage}</p>
+                    )}
+                    {passwordUpdateError && (
+                      <p className="mt-4 text-sm text-red-500 fade-in">{passwordUpdateError}</p>
+                    )}
                   </div>
 
                   {/* Two Factor */}
@@ -294,18 +404,22 @@ export default function ProfilePage() {
                           Add an extra layer of security to your account
                         </p>
                       </div>
-                      <button className="px-6 py-2 rounded-lg border border-border hover:bg-secondary/50 transition-colors">
+                      <button type="button" className="px-6 py-2 rounded-lg border border-border hover:bg-secondary/50 transition-colors">
                         Enable
                       </button>
                     </div>
                   </div>
 
                   <div className="flex justify-end">
-                    <button className="px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-500 text-white hover:opacity-90 transition-opacity">
-                      Update Password
+                    <button 
+                      type="submit"
+                      disabled={passwordUpdateLoading || !newPassword || !confirmPassword}
+                      className="px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-500 text-white hover:opacity-90 hover:scale-105 active:scale-95 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+                    >
+                      {passwordUpdateLoading ? "Updating..." : "Update Password"}
                     </button>
                   </div>
-                </div>
+                </form>
               </div>
             </TabsContent>
           </Tabs>
