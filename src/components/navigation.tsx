@@ -10,7 +10,8 @@ import { supabase } from "@/lib/supabase";
 import { AuthModal } from "@/components/auth-modal";
 
 const navLinks = [
-  { href: "/", label: "Explore" },
+  { href: "/", label: "Home" },
+  { href: "/explore", label: "Explore" },
   { href: "/messages", label: "Messages", protected: true },
   { href: "/garage", label: "My Garage", protected: true },
 ];
