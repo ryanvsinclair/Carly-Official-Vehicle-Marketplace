@@ -3,14 +3,45 @@
 import { useState, useEffect } from "react";
 import { Navigation } from "@/components/navigation";
 import { Footer } from "@/components/footer";
+import { VinDecoderModal } from "@/components/vin-decoder-modal";
+import { PublishChecklistModal } from "@/components/publish-checklist-modal";
+import ImageUploadModal from "@/components/image-upload-modal";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { Edit2, Check, X, Copy, FileText, Upload, Image as ImageIcon, Loader2, Eye, Images, Trash2 } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/use-toast";
+import { Toaster } from "@/components/ui/toaster";
 
 export default function GaragePage() {
   const router = useRouter();
+  const { toast } = useToast();
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("saved");
+  const [vinModalOpen, setVinModalOpen] = useState(false);
+  const [stagedVehicles, setStagedVehicles] = useState<any[]>([]);
+  const [editingVehicle, setEditingVehicle] = useState<string | null>(null);
+  const [editMileage, setEditMileage] = useState<number>(0);
+  const [copiedVin, setCopiedVin] = useState<string | null>(null);
+  const [docsModalOpen, setDocsModalOpen] = useState(false);
+  const [selectedVehicleForDocs, setSelectedVehicleForDocs] = useState<any>(null);
+  const [carfaxLink, setCarfaxLink] = useState("");
+  const [photoFiles, setPhotoFiles] = useState<FileList | null>(null);
+  const [inspectionFile, setInspectionFile] = useState<File | null>(null);
+  const [uploadingDocs, setUploadingDocs] = useState(false);
+  const [hoveredVehicle, setHoveredVehicle] = useState<string | null>(null);
+  const [vinDetailsModalOpen, setVinDetailsModalOpen] = useState(false);
+  const [selectedVehicleForDetails, setSelectedVehicleForDetails] = useState<any>(null);
+  const [imagePreviewOpen, setImagePreviewOpen] = useState(false);
+  const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
+  const [imageManagementOpen, setImageManagementOpen] = useState(false);
+  const [selectedVehicleForImages, setSelectedVehicleForImages] = useState<any>(null);
+  const [publishModalOpen, setPublishModalOpen] = useState(false);
+  const [selectedVehicleForPublish, setSelectedVehicleForPublish] = useState<any>(null);
 
   const tabs = [
     { id: "saved", label: "Saved" },
@@ -21,6 +52,12 @@ export default function GaragePage() {
     checkUser();
   }, []);
 
+  useEffect(() => {
+    if (user) {
+      loadStagedVehicles();
+    }
+  }, [user]);
+
   const checkUser = async () => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
@@ -29,6 +66,251 @@ export default function GaragePage() {
       setUser(user);
     }
     setLoading(false);
+  };
+
+  const loadStagedVehicles = async () => {
+    const { data, error } = await supabase
+      .from("listings")
+      .select(`
+        *,
+        vehicle_images (
+          id,
+          path,
+          is_primary,
+          sort_order
+        )
+      `)
+      .eq("user_id", user.id)
+      .eq("status", "staged")
+      .order("created_at", { ascending: false });
+
+    if (!error && data) {
+      setStagedVehicles(data);
+    }
+  };
+
+  const handleUpdateMileage = async (vehicleId: string) => {
+    const { error } = await supabase
+      .from("listings")
+      .update({ mileage: editMileage })
+      .eq("id", vehicleId);
+
+    if (!error) {
+      setEditingVehicle(null);
+      loadStagedVehicles();
+    }
+  };
+
+  const handleCopyVin = async (vin: string) => {
+    await navigator.clipboard.writeText(vin);
+    setCopiedVin(vin);
+    setTimeout(() => setCopiedVin(null), 2000);
+  };
+
+  const handleOpenDocs = (vehicle: any) => {
+    setSelectedVehicleForDocs(vehicle);
+    setDocsModalOpen(true);
+    setCarfaxLink("");
+    setPhotoFiles(null);
+    setInspectionFile(null);
+  };
+
+  const handleSaveDocs = async () => {
+    if (!selectedVehicleForDocs) return;
+
+    setUploadingDocs(true);
+    const listingId = selectedVehicleForDocs.id;
+    
+    try {
+      // Upload vehicle images
+      if (photoFiles && photoFiles.length > 0) {
+        const uploadedImages = [];
+        
+        for (let i = 0; i < photoFiles.length; i++) {
+          const file = photoFiles[i];
+          const fileExt = file.name.split('.').pop();
+          const fileName = `${crypto.randomUUID()}.${fileExt}`;
+          const filePath = `listings/${listingId}/${fileName}`;
+
+          const { error: uploadError } = await supabase.storage
+            .from('vehicle-images')
+            .upload(filePath, file, {
+              cacheControl: '3600',
+              upsert: false
+            });
+
+          if (uploadError) {
+            console.error('Image upload error:', uploadError);
+            throw new Error(`Failed to upload image ${file.name}`);
+          }
+
+          // Save metadata to database
+          const { error: dbError } = await supabase
+            .from('vehicle_images')
+            .insert({
+              listing_id: listingId,
+              bucket: 'vehicle-images',
+              path: filePath,
+              sort_order: i,
+              is_primary: i === 0
+            });
+
+          if (dbError) {
+            console.error('Image metadata error:', dbError);
+            throw new Error(`Failed to save image metadata for ${file.name}`);
+          }
+
+          uploadedImages.push(filePath);
+        }
+
+        toast({
+          title: "Photos uploaded",
+          description: `${uploadedImages.length} photo(s) uploaded successfully`,
+        });
+      }
+
+      // Upload safety inspection document
+      if (inspectionFile) {
+        const fileExt = inspectionFile.name.split('.').pop();
+        const fileName = `${crypto.randomUUID()}.${fileExt}`;
+        const filePath = `listings/${listingId}/safety-inspection/${fileName}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from('documents')
+          .upload(filePath, inspectionFile, {
+            cacheControl: '3600',
+            upsert: false
+          });
+
+        if (uploadError) {
+          console.error('Document upload error:', uploadError);
+          throw new Error('Failed to upload safety inspection document');
+        }
+
+        // Save metadata to database
+        const { error: dbError } = await supabase
+          .from('vehicle_documents')
+          .insert({
+            listing_id: listingId,
+            document_type: 'safety_inspection',
+            source: 'seller_uploaded',
+            bucket: 'documents',
+            path: filePath
+          });
+
+        if (dbError) {
+          console.error('Document metadata error:', dbError);
+          throw new Error('Failed to save document metadata');
+        }
+
+        toast({
+          title: "Document uploaded",
+          description: "Safety inspection document uploaded successfully",
+        });
+      }
+
+      // Save Carfax link
+      if (carfaxLink.trim()) {
+        // Check if carfax link already exists
+        const { data: existing } = await supabase
+          .from('vehicle_documents')
+          .select('id')
+          .eq('listing_id', listingId)
+          .eq('document_type', 'carfax_link')
+          .single();
+
+        if (existing) {
+          // Update existing
+          const { error: updateError } = await supabase
+            .from('vehicle_documents')
+            .update({ 
+              url: carfaxLink,
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', existing.id);
+
+          if (updateError) {
+            throw new Error('Failed to update Carfax link');
+          }
+        } else {
+          // Insert new
+          const { error: insertError } = await supabase
+            .from('vehicle_documents')
+            .insert({
+              listing_id: listingId,
+              document_type: 'carfax_link',
+              source: 'seller_uploaded',
+              url: carfaxLink
+            });
+
+          if (insertError) {
+            throw new Error('Failed to save Carfax link');
+          }
+        }
+
+        toast({
+          title: "Carfax link saved",
+          description: "Carfax report link provided by seller has been saved",
+        });
+      }
+
+      toast({
+        title: "Documents saved",
+        description: "All vehicle documents have been saved successfully",
+      });
+
+      setDocsModalOpen(false);
+      setCarfaxLink("");
+      setPhotoFiles(null);
+      setInspectionFile(null);
+      
+      // Reload vehicles to show new images
+      loadStagedVehicles();
+      
+    } catch (error: any) {
+      console.error('Save docs error:', error);
+      toast({
+        title: "Error",
+        description: error.message || "Failed to save documents. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setUploadingDocs(false);
+    }
+  };
+
+  const handleUnpublish = async (vehicleId: string) => {
+    const confirmed = window.confirm(
+      "You are about to remove your vehicle from public view. Do you wish to proceed?"
+    );
+
+    if (!confirmed) return;
+
+    try {
+      const { error } = await supabase
+        .from('listings')
+        .update({ 
+          status: 'staged',
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', vehicleId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Listing Removed",
+        description: "Your vehicle has been removed from public view."
+      });
+
+      loadStagedVehicles();
+    } catch (error: any) {
+      console.error('Unpublish error:', error);
+      toast({
+        title: "Error",
+        description: "Failed to remove listing",
+        variant: "destructive"
+      });
+    }
   };
 
   if (loading) {
@@ -43,16 +325,14 @@ export default function GaragePage() {
     <div className="min-h-screen">
       <Navigation />
       
-      <main className="max-w-7xl mx-auto px-8 py-20 mt-24 fade-in">
-        <div className="mb-12">
-          <h1 className="text-5xl font-bold mb-4 gradient-text">
+      <main className="flex-1 mt-20 px-12 pb-20 fade-in">
+        <div className="max-w-7xl mx-auto overflow-visible pt-8">
+          <h1 className="text-6xl md:text-7xl font-bold mb-8 gradient-text leading-[1.15] pb-2" style={{ textShadow: '0 0 40px rgba(99, 102, 241, 0.5), 0 0 80px rgba(139, 92, 246, 0.3)' }}>
             My Garage
           </h1>
-          <p className="text-lg text-muted-foreground">
-            Manage your vehicles
-          </p>
         </div>
 
+        <div className="max-w-7xl mx-auto">
         {/* Tab Navigation */}
         <div className="flex gap-4 mb-8 border-b border-border/50">
           {tabs.map((tab, index) => (
@@ -91,21 +371,417 @@ export default function GaragePage() {
             <div>
               <div className="flex justify-between items-center mb-6">
                 <p className="text-muted-foreground">Your staging area for listing creation</p>
-                <button className="px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-500 text-white hover:opacity-90 hover:scale-105 active:scale-95 transition-all duration-200">
+                <button 
+                  onClick={() => setVinModalOpen(true)}
+                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-500 text-white hover:opacity-90 hover:scale-105 active:scale-95 transition-all duration-200"
+                >
                   Upload Vehicle
                 </button>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                <p className="text-muted-foreground col-span-full text-center py-12">
-                  No vehicles in staging
-                </p>
+                {stagedVehicles.length === 0 ? (
+                  <p className="text-muted-foreground col-span-full text-center py-12">
+                    No vehicles in staging
+                  </p>
+                ) : (
+                  stagedVehicles.map((vehicle) => {
+                    const primaryImage = vehicle.vehicle_images?.find((img: any) => img.is_primary) || vehicle.vehicle_images?.[0];
+                    const imageUrl = primaryImage 
+                      ? supabase.storage.from('vehicle-images').getPublicUrl(primaryImage.path).data.publicUrl
+                      : null;
+
+                    return (
+                    <div
+                      key={vehicle.id}
+                      className={`rounded-xl backdrop-blur-xl bg-white/60 dark:bg-zinc-800/60 font-inter overflow-hidden transition-all duration-300 ${
+                        hoveredVehicle === vehicle.id 
+                          ? 'border-indigo-500 shadow-[0_0_30px_rgba(79,70,229,0.3)]' 
+                          : 'border-white/30 dark:border-white/10'
+                      }`}
+                    >
+                      {/* Image Preview Section */}
+                      <div 
+                        className="image-preview w-full h-64 relative cursor-pointer hover:opacity-90 transition-opacity group"
+                        style={{
+                          background: imageUrl 
+                            ? `url(${imageUrl}) center/cover` 
+                            : 'linear-gradient(135deg, rgba(79, 70, 229, 0.5), rgba(168, 85, 247, 0.5))'
+                        }}
+                        onClick={() => {
+                          if (imageUrl) {
+                            setPreviewImageUrl(imageUrl);
+                            setSelectedVehicleForImages(vehicle);
+                            setImagePreviewOpen(true);
+                          } else {
+                            // Open image upload modal
+                            setSelectedVehicleForImages(vehicle);
+                            setImageManagementOpen(true);
+                          }
+                          // setSelectedVehicleForDocs(vehicle);
+                          // setDocsModalOpen(true);
+                        }}
+                      >
+                        {!imageUrl && (
+                          <div className="absolute inset-0 flex items-center justify-center">
+                            <ImageIcon className="w-16 h-16 text-white/40" />
+                          </div>
+                        )}
+                        {!imageUrl && (
+                          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <Upload className="w-8 h-8 text-white" />
+                          </div>
+                        )}
+                        {imageUrl && (
+                          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <Eye className="w-8 h-8 text-white" />
+                          </div>
+                        )}
+                      </div>
+
+                      <div 
+                        className="p-6 cursor-pointer relative"
+                        onMouseEnter={() => setHoveredVehicle(vehicle.id)}
+                        onMouseLeave={() => setHoveredVehicle(null)}
+                        onClick={(e) => {
+                          const target = e.target as HTMLElement;
+                          if (!target.closest('button') && !target.closest('.image-preview')) {
+                            setSelectedVehicleForDetails(vehicle);
+                            setVinDetailsModalOpen(true);
+                          }
+                        }}
+                      >
+                        {/* <div className="absolute inset-0 bg-black/20 dark:bg-black/40 opacity-0 group-hover/bottom:opacity-100 transition-opacity pointer-events-none"></div> */}
+                        <div className="space-y-3">
+                        <h3 className="text-base font-semibold bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">
+                          {vehicle.year} {vehicle.make} {vehicle.model}
+                        </h3>
+                        {vehicle.trim && (
+                          <p className="text-base text-muted-foreground">{vehicle.trim}</p>
+                        )}
+                        <div className="space-y-2 text-base">
+                          <div className="flex justify-between items-center">
+                            <span className="text-muted-foreground">VIN:</span>
+                            <div className="flex items-center gap-2">
+                              <span>{vehicle.vin}</span>
+                              <button
+                                onClick={() => handleCopyVin(vehicle.vin)}
+                                className="p-1 hover:bg-primary/20 rounded transition-colors"
+                                title="Copy VIN"
+                              >
+                                {copiedVin === vehicle.vin ? (
+                                  <Check className="w-4 h-4 text-green-600" />
+                                ) : (
+                                  <Copy className="w-4 h-4 text-primary" />
+                                )}
+                              </button>
+                            </div>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">Kilometers:</span>
+                            {editingVehicle === vehicle.id ? (
+                              <div className="flex items-center gap-2">
+                                <input
+                                  type="number"
+                                  value={editMileage}
+                                  onChange={(e) => setEditMileage(parseInt(e.target.value))}
+                                  className="w-24 px-2 py-1 rounded-md bg-white/80 dark:bg-zinc-900/80 border border-border text-base"
+                                />
+                                <button
+                                  onClick={() => handleUpdateMileage(vehicle.id)}
+                                  className="p-1 hover:bg-green-500/20 rounded transition-colors"
+                                >
+                                  <Check className="w-4 h-4 text-green-600" />
+                                </button>
+                                <button
+                                  onClick={() => setEditingVehicle(null)}
+                                  className="p-1 hover:bg-red-500/20 rounded transition-colors"
+                                >
+                                  <X className="w-4 h-4 text-red-600" />
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-2">
+                                <span>{vehicle.mileage?.toLocaleString()} km</span>
+                                <button
+                                  onClick={() => {
+                                    setEditingVehicle(vehicle.id);
+                                    setEditMileage(vehicle.mileage || 0);
+                                  }}
+                                  className="p-1 hover:bg-primary/20 rounded transition-colors"
+                                >
+                                  <Edit2 className="w-4 h-4 text-primary" />
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                          {vehicle.transmission && (
+                            <div className="flex justify-between">
+                              <span className="text-muted-foreground">Transmission:</span>
+                              <span>{vehicle.transmission}</span>
+                            </div>
+                          )}
+                          {vehicle.drivetrain && (
+                            <div className="flex justify-between">
+                              <span className="text-muted-foreground">Drivetrain:</span>
+                              <span>{vehicle.drivetrain}</span>
+                            </div>
+                          )}
+                        </div>
+                        <div className="pt-4">
+                          <span className={`inline-block px-3 py-1 rounded-full text-base font-medium ${
+                            vehicle.status === 'active' 
+                              ? 'bg-green-500/20 text-green-600 dark:text-green-400'
+                              : 'bg-yellow-500/20 text-yellow-600 dark:text-yellow-400'
+                          }`}>
+                            {vehicle.status === 'active' ? 'Published' : 'Staged'}
+                          </span>
+                        </div>
+                        <div className="pt-4 flex gap-3 justify-between items-center">
+                          <div className="flex gap-3">
+                            <button 
+                              onClick={() => handleOpenDocs(vehicle)}
+                              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 text-white hover:opacity-90 transition-opacity"
+                            >
+                              <FileText className="w-4 h-4" />
+                              Docs
+                            </button>
+                            <button 
+                              onClick={() => {
+                                setSelectedVehicleForImages(vehicle);
+                                setImageManagementOpen(true);
+                              }}
+                              className="flex items-center gap-2 px-4 py-2 rounded-lg border border-indigo-600 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-600/10 transition-colors"
+                            >
+                              <Images className="w-4 h-4" />
+                              Images
+                            </button>
+                          </div>
+                          <div className="flex gap-3 items-center">
+                            {/* {hoveredVehicle === vehicle.id && (
+                              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-indigo-600 text-white text-sm animate-in fade-in slide-in-from-bottom-2 duration-200">
+                                <Eye className="w-4 h-4" />
+                                View Details
+                              </div>
+                            )} */}
+                            {vehicle.status === 'active' ? (
+                              <button 
+                                onClick={() => handleUnpublish(vehicle.id)}
+                                className="flex items-center gap-2 px-4 py-2 rounded-lg border border-red-600 text-red-600 dark:text-red-400 hover:bg-red-600/10 transition-colors"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                                Remove Listing
+                              </button>
+                            ) : (
+                              <button 
+                                onClick={() => {
+                                  setSelectedVehicleForPublish(vehicle);
+                                  setPublishModalOpen(true);
+                                }}
+                                className="flex items-center gap-2 px-4 py-2 rounded-lg border border-indigo-600 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-600/10 transition-colors"
+                              >
+                                <Upload className="w-4 h-4" />
+                                Publish
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                        </div>
+                      </div>
+                    </div>
+                    );
+                  })
+                )}
               </div>
             </div>
           )}
         </div>
+        </div>
       </main>
 
+      <VinDecoderModal 
+        open={vinModalOpen} 
+        onOpenChange={setVinModalOpen}
+        onVehicleSaved={loadStagedVehicles}
+      />
+
+      <Dialog open={docsModalOpen} onOpenChange={setDocsModalOpen}>
+        <DialogContent className="sm:max-w-[600px] bg-white/95 dark:bg-zinc-900/95 backdrop-blur-xl border border-zinc-200/20 dark:border-zinc-800/20">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">
+              Upload Vehicle Documents
+            </DialogTitle>
+          </DialogHeader>
+          
+          <div className="space-y-6 py-4">
+            {/* Photos Upload */}
+            <div className="space-y-2">
+              <Label htmlFor="photos" className="text-base font-medium">
+                Vehicle Photos
+              </Label>
+              <div className="flex items-center gap-3">
+                <Input
+                  id="photos"
+                  type="file"
+                  multiple
+                  accept="image/*"
+                  onChange={(e) => setPhotoFiles(e.target.files)}
+                  className="cursor-pointer"
+                />
+                <ImageIcon className="w-5 h-5 text-muted-foreground" />
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Upload multiple photos of your vehicle
+              </p>
+            </div>
+
+            {/* Carfax Report Link */}
+            <div className="space-y-2">
+              <Label htmlFor="carfax" className="text-base font-medium">
+                Carfax Report Link (Seller Provided)
+              </Label>
+              <Input
+                id="carfax"
+                type="url"
+                placeholder="https://www.carfax.com/..."
+                value={carfaxLink}
+                onChange={(e) => setCarfaxLink(e.target.value)}
+              />
+              <p className="text-sm text-muted-foreground">
+                Paste the link to your Carfax vehicle history report. This link will be labeled as "provided by seller" to buyers.
+              </p>
+            </div>
+
+            {/* Safety Inspection Upload */}
+            <div className="space-y-2">
+              <Label htmlFor="inspection" className="text-base font-medium">
+                Safety Inspection Document
+              </Label>
+              <div className="flex items-center gap-3">
+                <Input
+                  id="inspection"
+                  type="file"
+                  accept=".pdf,.doc,.docx,image/*"
+                  onChange={(e) => setInspectionFile(e.target.files?.[0] || null)}
+                  className="cursor-pointer"
+                />
+                <FileText className="w-5 h-5 text-muted-foreground" />
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Upload your safety inspection certificate
+              </p>
+            </div>
+          </div>
+
+          <div className="flex gap-3 justify-end pt-4">
+            <Button
+              variant="outline"
+              onClick={() => setDocsModalOpen(false)}
+              disabled={uploadingDocs}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSaveDocs}
+              disabled={uploadingDocs}
+              className="bg-gradient-to-r from-indigo-600 to-violet-600 text-white hover:opacity-90"
+            >
+              {uploadingDocs ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Uploading...
+                </>
+              ) : (
+                "Save Documents"
+              )}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* VIN Details Modal */}
+      <Dialog open={vinDetailsModalOpen} onOpenChange={setVinDetailsModalOpen}>
+        <DialogContent className="max-w-lg bg-white/95 dark:bg-zinc-900/95 backdrop-blur-xl border-indigo-500/20">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">
+              Complete VIN Decode
+            </DialogTitle>
+          </DialogHeader>
+          {selectedVehicleForDetails && (
+            <div className="space-y-4 mt-4">
+              <div className="p-4 rounded-lg bg-gradient-to-r from-indigo-500/10 to-violet-500/10 border border-indigo-500/30">
+                <div className="space-y-3">
+                  <div className="flex justify-between items-center py-2 border-b border-indigo-500/20">
+                    <span className="text-sm font-medium text-zinc-600 dark:text-zinc-400">VIN</span>
+                    <span className="font-mono text-sm font-semibold">{selectedVehicleForDetails.vin}</span>
+                  </div>
+                  <div className="flex justify-between items-center py-2 border-b border-indigo-500/20">
+                    <span className="text-sm font-medium text-zinc-600 dark:text-zinc-400">Make</span>
+                    <span className="font-semibold">{selectedVehicleForDetails.make}</span>
+                  </div>
+                  <div className="flex justify-between items-center py-2 border-b border-indigo-500/20">
+                    <span className="text-sm font-medium text-zinc-600 dark:text-zinc-400">Model</span>
+                    <span className="font-semibold">{selectedVehicleForDetails.model}</span>
+                  </div>
+                  <div className="flex justify-between items-center py-2 border-b border-indigo-500/20">
+                    <span className="text-sm font-medium text-zinc-600 dark:text-zinc-400">Year</span>
+                    <span className="font-semibold">{selectedVehicleForDetails.year}</span>
+                  </div>
+                  {selectedVehicleForDetails.trim && (
+                    <div className="flex justify-between items-center py-2 border-b border-indigo-500/20">
+                      <span className="text-sm font-medium text-zinc-600 dark:text-zinc-400">Trim</span>
+                      <span className="font-semibold">{selectedVehicleForDetails.trim}</span>
+                    </div>
+                  )}
+                  {selectedVehicleForDetails.transmission && (
+                    <div className="flex justify-between items-center py-2 border-b border-indigo-500/20">
+                      <span className="text-sm font-medium text-zinc-600 dark:text-zinc-400">Transmission</span>
+                      <span className="font-semibold">{selectedVehicleForDetails.transmission}</span>
+                    </div>
+                  )}
+                  {selectedVehicleForDetails.drivetrain && (
+                    <div className="flex justify-between items-center py-2 border-b border-indigo-500/20">
+                      <span className="text-sm font-medium text-zinc-600 dark:text-zinc-400">Drivetrain</span>
+                      <span className="font-semibold">{selectedVehicleForDetails.drivetrain}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between items-center py-2">
+                    <span className="text-sm font-medium text-zinc-600 dark:text-zinc-400">Kilometers</span>
+                    <span className="font-semibold">{selectedVehicleForDetails.mileage?.toLocaleString()} km</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+
+
+      {/* Image Management Modal */}
+      <ImageUploadModal 
+        open={imageManagementOpen || imagePreviewOpen}
+        onClose={() => {
+          setImageManagementOpen(false);
+          setImagePreviewOpen(false);
+        }}
+        listingId={selectedVehicleForImages?.id}
+        onUploadComplete={() => {
+          loadStagedVehicles();
+        }}
+      />
+
+      {/* Publish Checklist Modal */}
+      <PublishChecklistModal
+        open={publishModalOpen}
+        onOpenChange={setPublishModalOpen}
+        vehicle={selectedVehicleForPublish}
+        onPublishSuccess={() => {
+          loadStagedVehicles();
+        }}
+      />
+
       <Footer />
+      <Toaster />
     </div>
   );
 }

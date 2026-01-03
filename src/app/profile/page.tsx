@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 export default function ProfilePage() {
   const { theme } = useTheme();
   const router = useRouter();
+  const [mounted, setMounted] = useState(false);
   const [user, setUser] = useState<any>(null);
   const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -31,6 +32,7 @@ export default function ProfilePage() {
   const [passwordUpdateError, setPasswordUpdateError] = useState("");
 
   useEffect(() => {
+    setMounted(true);
     checkUser();
   }, []);
 
@@ -137,7 +139,7 @@ export default function ProfilePage() {
     }
   };
 
-  if (loading) {
+  if (!mounted || loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="animate-pulse text-muted-foreground">Loading...</div>
@@ -151,10 +153,12 @@ export default function ProfilePage() {
     <div className="min-h-screen flex flex-col">
       <Navigation />
       
-      <main className="flex-1 mt-24 px-8 pb-20 fade-in">
-        <div className="max-w-5xl mx-auto">
-          <h1 className="text-5xl font-bold mb-8 gradient-text">Profile</h1>
+      <main className="flex-1 mt-20 px-12 pb-20 fade-in">
+        <div className="max-w-7xl mx-auto overflow-visible pt-8">
+          <h1 className="text-6xl md:text-7xl font-bold mb-8 gradient-text leading-[1.15] pb-2" style={{ textShadow: '0 0 40px rgba(99, 102, 241, 0.5), 0 0 80px rgba(139, 92, 246, 0.3)' }}>Profile</h1>
+        </div>
 
+        <div className="max-w-5xl mx-auto">
           <Tabs defaultValue="account" className="w-full">
             <TabsList className="mb-8">
               <TabsTrigger value="account" className="px-8 py-3 transition-all duration-200 hover:scale-105">

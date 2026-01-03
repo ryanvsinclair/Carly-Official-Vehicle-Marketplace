@@ -3,7 +3,7 @@
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Vehicle } from "@/components/vehicle-card";
 import { X, Calendar, MessageSquare, Heart, Share2, ChevronLeft, ChevronRight } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useTheme } from "next-themes";
 import { cn } from "@/lib/utils";
 
@@ -17,6 +17,15 @@ export function VehicleDetailModal({ vehicle, isOpen, onClose }: VehicleDetailMo
   const { theme } = useTheme();
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [saved, setSaved] = useState(vehicle.saved || false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) {
+    return null;
+  }
 
   // Mock multiple images
   const images = [
@@ -38,7 +47,7 @@ export function VehicleDetailModal({ vehicle, isOpen, onClose }: VehicleDetailMo
     { label: "Model", value: vehicle.model },
     { label: "Year", value: vehicle.year.toString() },
     { label: "Price", value: `$${vehicle.price.toLocaleString()}` },
-    { label: "Mileage", value: `${vehicle.mileage.toLocaleString()} mi` },
+    { label: "Kilometers", value: `${vehicle.mileage.toLocaleString()} km` },
     { label: "Transmission", value: vehicle.transmission },
     { label: "Fuel Type", value: vehicle.fuelType },
     { label: "Condition", value: "Excellent" },
@@ -123,7 +132,7 @@ export function VehicleDetailModal({ vehicle, isOpen, onClose }: VehicleDetailMo
                 {vehicle.year} {vehicle.make} {vehicle.model}
               </h2>
               <p className="text-muted-foreground">
-                {vehicle.mileage.toLocaleString()} miles • {vehicle.transmission} • {vehicle.fuelType}
+                {vehicle.mileage.toLocaleString()} km • {vehicle.transmission} • {vehicle.fuelType}
               </p>
             </div>
 
@@ -200,7 +209,7 @@ export function VehicleDetailModal({ vehicle, isOpen, onClose }: VehicleDetailMo
               This stunning {vehicle.year} {vehicle.make} {vehicle.model} represents the pinnacle 
               of automotive excellence. Meticulously maintained and in exceptional condition, this 
               vehicle offers an unparalleled driving experience. With only {vehicle.mileage.toLocaleString()} 
-              miles on the odometer, it has been garage-kept and serviced at authorized dealerships. 
+              kilometers on the odometer, it has been garage-kept and serviced at authorized dealerships. 
               The vehicle comes with a comprehensive service history and is ready for its next discerning owner.
             </p>
           </div>

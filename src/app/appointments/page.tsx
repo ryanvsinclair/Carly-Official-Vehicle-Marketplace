@@ -37,21 +37,20 @@ export default function AppointmentsPage() {
     <div className="min-h-screen">
       <Navigation />
       
-      <main className="max-w-7xl mx-auto px-8 py-20 mt-24 fade-in">
-        <div className="mb-12">
-          <h1 className="text-5xl font-bold mb-4 gradient-text">
+      <main className="flex-1 mt-20 px-12 pb-20 fade-in">
+        <div className="max-w-7xl mx-auto overflow-visible pt-8">
+          <h1 className="text-6xl md:text-7xl font-bold mb-8 gradient-text leading-[1.15] pb-2" style={{ textShadow: '0 0 40px rgba(99, 102, 241, 0.5), 0 0 80px rgba(139, 92, 246, 0.3)' }}>
             Appointments
           </h1>
-          <p className="text-lg text-muted-foreground">
-            Manage your test drive appointments
-          </p>
         </div>
 
-        {/* Appointments List */}
-        <div className="space-y-4 scale-in">
-          <p className="text-muted-foreground text-center py-12">
-            No appointments scheduled
-          </p>
+        <div className="max-w-7xl mx-auto">
+          {/* Appointments List */}
+          <div className="space-y-4 scale-in">
+            <p className="text-muted-foreground text-center py-12">
+              No appointments scheduled
+            </p>
+          </div>
         </div>
       </main>
 

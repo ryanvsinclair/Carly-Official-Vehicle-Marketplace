@@ -3,7 +3,7 @@
 import { Navigation } from "@/components/navigation";
 import { Footer } from "@/components/footer";
 import { Search, Send } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useTheme } from "next-themes";
 import { cn } from "@/lib/utils";
 
@@ -30,8 +30,17 @@ const mockMessages: Message[] = [];
 
 export default function MessagesPage() {
   const { theme } = useTheme();
+  const [mounted, setMounted] = useState(false);
   const [selectedConv, setSelectedConv] = useState<string>(mockConversations[0]?.id || "");
   const [messageText, setMessageText] = useState("");
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) {
+    return null;
+  }
 
   const selectedConversation = mockConversations.find(c => c.id === selectedConv);
 
@@ -39,9 +48,9 @@ export default function MessagesPage() {
     <div className="min-h-screen flex flex-col">
       <Navigation />
       
-      <main className="flex-1 mt-24 px-8 pb-20 fade-in">
-        <div className="max-w-7xl mx-auto">
-          <h1 className="text-5xl font-bold mb-8 gradient-text">Messages</h1>
+      <main className="flex-1 mt-20 px-12 pb-20 fade-in">
+        <div className="max-w-7xl mx-auto overflow-visible pt-8">
+          <h1 className="text-6xl md:text-7xl font-bold mb-8 gradient-text leading-[1.15] pb-2" style={{ textShadow: '0 0 40px rgba(99, 102, 241, 0.5), 0 0 80px rgba(139, 92, 246, 0.3)' }}>Messages</h1>
 
           <div className={cn(
             "rounded-2xl overflow-hidden flex h-[700px] scale-in",

@@ -1,0 +1,353 @@
+"use client";
+
+import { useState } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Loader2 } from "lucide-react";
+import { supabase } from "@/lib/supabase";
+
+interface VinDecoderModalProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onVehicleSaved?: () => void;
+}
+
+interface VehicleData {
+  [key: string]: string;
+}
+
+interface EditableFields {
+  title: string;
+  trim: string;
+  transmission: string;
+  drivetrain: string;
+}
+
+export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecoderModalProps) {
+  const [vin, setVin] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [vehicleData, setVehicleData] = useState<VehicleData | null>(null);
+  const [mileage, setMileage] = useState("");
+  const [error, setError] = useState("");
+  const [editableFields, setEditableFields] = useState<EditableFields>({
+    title: "",
+    trim: "",
+    transmission: "",
+    drivetrain: ""
+  });
+
+  const decodeVin = async () => {
+    if (!vin || vin.length !== 17) {
+      setError("Please enter a valid 17-character VIN");
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+    setVehicleData(null);
+
+    try {
+      const response = await fetch(
+        `https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVin/${vin}?format=json`
+      );
+      const data = await response.json();
+
+      if (data.Results) {
+        const importantFields = [
+          "Make",
+          "Model",
+          "Model Year",
+          "Trim",
+          "Transmission Style",
+          "Drive Type"
+        ];
+        
+        const decoded: VehicleData = {};
+        data.Results.forEach((item: any) => {
+          if (importantFields.includes(item.Variable) && item.Value && item.Value !== "Not Applicable" && item.Value !== "") {
+            decoded[item.Variable] = item.Value;
+          }
+        });
+        setVehicleData(decoded);
+        
+        // Set editable fields with decoded values or empty strings
+        const year = decoded["Model Year"] || "";
+        const make = decoded["Make"] || "";
+        const model = decoded["Model"] || "";
+        const trim = decoded["Trim"] || "";
+        const title = `${year} ${make} ${model} ${trim}`.trim() || "";
+        
+        setEditableFields({
+          title: title,
+          trim: trim,
+          transmission: decoded["Transmission Style"] || "",
+          drivetrain: decoded["Drive Type"] || ""
+        });
+      }
+    } catch (err) {
+      setError("Failed to decode VIN. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleClose = () => {
+    setVin("");
+    setVehicleData(null);
+    setMileage("");
+    setError("");
+    setEditableFields({
+      title: "",
+      trim: "",
+      transmission: "",
+      drivetrain: ""
+    });
+    onOpenChange(false);
+  };
+
+  const handleSave = async () => {
+    // Validate all mandatory fields
+    if (!mileage) {
+      setError("Please enter kilometers to save");
+      return;
+    }
+    
+    if (!editableFields.title) {
+      setError("Title is required");
+      return;
+    }
+    
+    if (!editableFields.trim) {
+      setError("Trim is required");
+      return;
+    }
+    
+    if (!editableFields.transmission) {
+      setError("Transmission is required");
+      return;
+    }
+    
+    if (!editableFields.drivetrain) {
+      setError("Drivetrain is required");
+      return;
+    }
+
+    setSaving(true);
+    setError("");
+
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      
+      if (!user) {
+        setError("You must be logged in to save vehicles");
+        setSaving(false);
+        return;
+      }
+
+      const year = vehicleData?.["Model Year"] || "";
+      const make = vehicleData?.["Make"] || "";
+      const model = vehicleData?.["Model"] || "";
+
+      const { error: insertError } = await supabase
+        .from("listings")
+        .insert({
+          user_id: user.id,
+          vin: vin,
+          status: "staged",
+          title: editableFields.title,
+          year: year || null,
+          make: make || null,
+          model: model || null,
+          trim: editableFields.trim,
+          transmission: editableFields.transmission,
+          drivetrain: editableFields.drivetrain,
+          mileage: parseInt(mileage),
+          price: 0
+        });
+
+      if (insertError) {
+        console.error("Insert error:", insertError);
+        if (insertError.code === "23505") {
+          setError("This VIN has already been uploaded");
+        } else {
+          setError(`Failed to save vehicle: ${insertError.message}`);
+        }
+        setSaving(false);
+        return;
+      }
+
+      if (onVehicleSaved) {
+        onVehicleSaved();
+      }
+      
+      handleClose();
+    } catch (err) {
+      console.error("Save vehicle error:", err);
+      setError(`Failed to save vehicle: ${err instanceof Error ? err.message : "Unknown error"}`);
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={handleClose}>
+      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto backdrop-blur-2xl bg-white/70 dark:bg-zinc-900/90 border-white/20 dark:border-white/10">
+        <DialogHeader>
+          <DialogTitle className="text-3xl font-bold bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-500 bg-clip-text text-transparent">
+            VIN Decoder
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-6 mt-4">
+          <div className="flex gap-3">
+            <Input
+              placeholder="Enter 17-character VIN"
+              value={vin}
+              onChange={(e) => setVin(e.target.value.toUpperCase())}
+              maxLength={17}
+              className="flex-1 backdrop-blur-xl bg-white/60 dark:bg-zinc-800/60 border-white/30 dark:border-white/10"
+            />
+            <Button
+              onClick={decodeVin}
+              disabled={loading || vin.length !== 17}
+              className="bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700"
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Decoding...
+                </>
+              ) : (
+                "Decode VIN"
+              )}
+            </Button>
+          </div>
+
+          {error && (
+            <div className="p-4 rounded-lg bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400">
+              {error}
+            </div>
+          )}
+
+          {vehicleData && (
+            <Card className="p-6 backdrop-blur-xl bg-white/60 dark:bg-zinc-800/60 border-white/30 dark:border-white/10">
+              <h3 className="text-xl font-semibold mb-4 bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">
+                Decoded Vehicle Information
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                {Object.entries(vehicleData).map(([key, value]) => (
+                  <div
+                    key={key}
+                    className="p-3 rounded-lg bg-white/40 dark:bg-zinc-900/40 border border-white/20 dark:border-white/5"
+                  >
+                    <div className="text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400 mb-1">
+                      {key}
+                    </div>
+                    <div className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                      {value}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              
+              <div className="space-y-4 border-t border-white/20 dark:border-white/10 pt-6">
+                <h4 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100 mb-4">
+                  Required Fields
+                </h4>
+                
+                <div>
+                  <label className="text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400 mb-2 block">
+                    Title (Required) *
+                  </label>
+                  <Input
+                    placeholder="Enter vehicle title"
+                    value={editableFields.title}
+                    onChange={(e) => setEditableFields(prev => ({ ...prev, title: e.target.value }))}
+                    className="backdrop-blur-xl bg-white/60 dark:bg-zinc-800/60 border-white/30 dark:border-white/10"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400 mb-2 block">
+                    Trim (Required) *
+                  </label>
+                  <Input
+                    placeholder="Enter trim level"
+                    value={editableFields.trim}
+                    onChange={(e) => setEditableFields(prev => ({ ...prev, trim: e.target.value }))}
+                    className="backdrop-blur-xl bg-white/60 dark:bg-zinc-800/60 border-white/30 dark:border-white/10"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400 mb-2 block">
+                    VIN *
+                  </label>
+                  <Input
+                    value={vin}
+                    disabled
+                    className="backdrop-blur-xl bg-white/40 dark:bg-zinc-800/40 border-white/20 dark:border-white/5 cursor-not-allowed"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400 mb-2 block">
+                    Kilometers (Required) *
+                  </label>
+                  <Input
+                    type="number"
+                    placeholder="Enter kilometers"
+                    value={mileage}
+                    onChange={(e) => setMileage(e.target.value)}
+                    className="backdrop-blur-xl bg-white/60 dark:bg-zinc-800/60 border-white/30 dark:border-white/10"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400 mb-2 block">
+                    Transmission (Required) *
+                  </label>
+                  <Input
+                    placeholder="Enter transmission type"
+                    value={editableFields.transmission}
+                    onChange={(e) => setEditableFields(prev => ({ ...prev, transmission: e.target.value }))}
+                    className="backdrop-blur-xl bg-white/60 dark:bg-zinc-800/60 border-white/30 dark:border-white/10"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400 mb-2 block">
+                    Drivetrain (Required) *
+                  </label>
+                  <Input
+                    placeholder="Enter drivetrain type"
+                    value={editableFields.drivetrain}
+                    onChange={(e) => setEditableFields(prev => ({ ...prev, drivetrain: e.target.value }))}
+                    className="backdrop-blur-xl bg-white/60 dark:bg-zinc-800/60 border-white/30 dark:border-white/10"
+                  />
+                </div>
+                
+                <Button
+                  onClick={handleSave}
+                  disabled={!mileage || !editableFields.title || !editableFields.trim || !editableFields.transmission || !editableFields.drivetrain || saving}
+                  className="w-full bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700"
+                >
+                  {saving ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Saving...
+                    </>
+                  ) : (
+                    "Save Vehicle"
+                  )}
+                </Button>
+              </div>
+            </Card>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -16,103 +16,64 @@ export type Database = {
     Tables: {
       listings: {
         Row: {
-          condition: string | null
-          created_at: string
-          currency: string
+          created_at: string | null
           description: string | null
           drivetrain: string | null
-          engine: string | null
-          exterior_color: string | null
-          featured: boolean
           fuel_type: string | null
           id: string
-          images: Json | null
-          interior_color: string | null
-          location_city: string | null
-          location_country: string | null
-          location_state: string | null
-          location_zip: string | null
-          make: string
-          metadata: Json | null
+          make: string | null
           mileage: number | null
-          model: string
-          price: number
-          published_at: string | null
-          sold_at: string | null
-          status: string
+          model: string | null
+          price: number | null
+          status: string | null
           title: string
           transmission: string | null
           trim: string | null
-          updated_at: string
-          user_id: string
-          vin: string | null
-          year: number
+          updated_at: string | null
+          user_id: string | null
+          verification_status: string | null
+          vin: string
+          year: string | null
         }
         Insert: {
-          condition?: string | null
-          created_at?: string
-          currency?: string
+          created_at?: string | null
           description?: string | null
           drivetrain?: string | null
-          engine?: string | null
-          exterior_color?: string | null
-          featured?: boolean
           fuel_type?: string | null
           id?: string
-          images?: Json | null
-          interior_color?: string | null
-          location_city?: string | null
-          location_country?: string | null
-          location_state?: string | null
-          location_zip?: string | null
-          make: string
-          metadata?: Json | null
+          make?: string | null
           mileage?: number | null
-          model: string
-          price: number
-          published_at?: string | null
-          sold_at?: string | null
-          status?: string
+          model?: string | null
+          price?: number | null
+          status?: string | null
           title: string
           transmission?: string | null
           trim?: string | null
-          updated_at?: string
-          user_id: string
-          vin?: string | null
-          year: number
+          updated_at?: string | null
+          user_id?: string | null
+          verification_status?: string | null
+          vin: string
+          year?: string | null
         }
         Update: {
-          condition?: string | null
-          created_at?: string
-          currency?: string
+          created_at?: string | null
           description?: string | null
           drivetrain?: string | null
-          engine?: string | null
-          exterior_color?: string | null
-          featured?: boolean
           fuel_type?: string | null
           id?: string
-          images?: Json | null
-          interior_color?: string | null
-          location_city?: string | null
-          location_country?: string | null
-          location_state?: string | null
-          location_zip?: string | null
-          make?: string
-          metadata?: Json | null
+          make?: string | null
           mileage?: number | null
-          model?: string
-          price?: number
-          published_at?: string | null
-          sold_at?: string | null
-          status?: string
+          model?: string | null
+          price?: number | null
+          status?: string | null
           title?: string
           transmission?: string | null
           trim?: string | null
-          updated_at?: string
-          user_id?: string
-          vin?: string | null
-          year?: number
+          updated_at?: string | null
+          user_id?: string | null
+          verification_status?: string | null
+          vin?: string
+          year?: string | null
         }
         Relationships: []
       }
@@ -122,7 +83,7 @@ export type Database = {
           id: string
           name: string | null
           phone: string | null
-          seller_type: 'consumer' | 'dealer'
+          seller_type: string
           updated_at: string | null
         }
         Insert: {
@@ -130,7 +91,7 @@ export type Database = {
           id: string
           name?: string | null
           phone?: string | null
-          seller_type?: 'consumer' | 'dealer'
+          seller_type?: string
           updated_at?: string | null
         }
         Update: {
@@ -138,10 +99,92 @@ export type Database = {
           id?: string
           name?: string | null
           phone?: string | null
-          seller_type?: 'consumer' | 'dealer'
+          seller_type?: string
           updated_at?: string | null
         }
         Relationships: []
+      }
+      vehicle_documents: {
+        Row: {
+          bucket: string | null
+          created_at: string | null
+          document_type: string
+          id: string
+          listing_id: string
+          path: string | null
+          source: string
+          updated_at: string | null
+          url: string | null
+        }
+        Insert: {
+          bucket?: string | null
+          created_at?: string | null
+          document_type: string
+          id?: string
+          listing_id: string
+          path?: string | null
+          source?: string
+          updated_at?: string | null
+          url?: string | null
+        }
+        Update: {
+          bucket?: string | null
+          created_at?: string | null
+          document_type?: string
+          id?: string
+          listing_id?: string
+          path?: string | null
+          source?: string
+          updated_at?: string | null
+          url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vehicle_documents_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vehicle_images: {
+        Row: {
+          bucket: string
+          created_at: string | null
+          id: string
+          is_primary: boolean | null
+          listing_id: string
+          path: string
+          sort_order: number | null
+        }
+        Insert: {
+          bucket?: string
+          created_at?: string | null
+          id?: string
+          is_primary?: boolean | null
+          listing_id: string
+          path: string
+          sort_order?: number | null
+        }
+        Update: {
+          bucket?: string
+          created_at?: string | null
+          id?: string
+          is_primary?: boolean | null
+          listing_id?: string
+          path?: string
+          sort_order?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vehicle_images_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       waitlist_signups: {
         Row: {

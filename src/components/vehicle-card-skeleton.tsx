@@ -2,9 +2,19 @@
 
 import { useTheme } from "next-themes";
 import { cn } from "@/lib/utils";
+import { useState, useEffect } from "react";
 
 export function VehicleCardSkeleton() {
   const { theme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) {
+    return <div className="rounded-2xl h-[400px] bg-secondary/30 animate-pulse" />;
+  }
 
   return (
     <div

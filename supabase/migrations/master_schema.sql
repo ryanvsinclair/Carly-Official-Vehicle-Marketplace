@@ -17,6 +17,29 @@ CREATE TABLE IF NOT EXISTS profiles (
 );
 
 -- ============================================================================
+-- LISTINGS TABLE
+-- ============================================================================
+-- Stores vehicle listings with VIN-decoded information
+CREATE TABLE IF NOT EXISTS listings (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+  vin TEXT UNIQUE NOT NULL,
+  title TEXT NOT NULL,
+  status TEXT DEFAULT 'staged' CHECK (status IN ('staged', 'active', 'sold', 'archived')),
+  year TEXT,
+  make TEXT,
+  model TEXT,
+  trim TEXT,
+  transmission TEXT,
+  drivetrain TEXT,
+  mileage INTEGER,
+  price DECIMAL(10, 2) DEFAULT 0,
+  description TEXT,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- ============================================================================
 -- FUNCTIONS
 -- ============================================================================
 
