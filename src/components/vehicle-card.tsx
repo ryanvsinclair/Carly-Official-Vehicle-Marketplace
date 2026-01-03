@@ -1,10 +1,13 @@
 "use client";
 
-import { Heart, Eye, Calendar } from "lucide-react";
-import { useState, useEffect } from "react";
+import { Heart, Calendar } from "lucide-react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useTheme } from "next-themes";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { VehicleDetailModal } from "@/components/vehicle-detail-modal";
+// import { VehicleDetailModal } from "@/components/vehicle-detail-modal";
+import ImageGalleryModal from "@/components/image-gallery-modal";
 
 export interface Vehicle {
   id: string;
@@ -24,39 +27,93 @@ interface VehicleCardProps {
   index?: number;
 }
 
+// Track prefetched vehicle IDs per session
+const prefetchedVehicles = new Set<string>();
+
 export function VehicleCard({ vehicle, index = 0 }: VehicleCardProps) {
   const [saved, setSaved] = useState(vehicle.saved || false);
   const [imageLoaded, setImageLoaded] = useState(false);
-  const [modalOpen, setModalOpen] = useState(false);
+  // const [modalOpen, setModalOpen] = useState(false);
+  const [galleryOpen, setGalleryOpen] = useState(false);
   const { theme } = useTheme();
   const [mounted, setMounted] = useState(false);
+  const router = useRouter();
+  const prefetchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     setMounted(true);
+  }, []);
+
+  const handlePrefetch = useCallback(() => {
+    // Only prefetch once per session per vehicle
+    if (prefetchedVehicles.has(vehicle.id)) return;
+
+    // Check for reduced data mode
+    if ('connection' in navigator) {
+      const conn = (navigator as any).connection;
+      if (conn?.saveData || conn?.effectiveType === 'slow-2g' || conn?.effectiveType === '2g') {
+        return;
+      }
+    }
+
+    // Debounce prefetch by 150ms to avoid incidental hovers
+    prefetchTimeoutRef.current = setTimeout(() => {
+      router.prefetch(`/vehicles/${vehicle.id}`);
+      prefetchedVehicles.add(vehicle.id);
+    }, 150);
+  }, [vehicle.id, router]);
+
+  const handleCancelPrefetch = useCallback(() => {
+    if (prefetchTimeoutRef.current) {
+      clearTimeout(prefetchTimeoutRef.current);
+      prefetchTimeoutRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (prefetchTimeoutRef.current) {
+        clearTimeout(prefetchTimeoutRef.current);
+      }
+    };
   }, []);
 
   if (!mounted) {
     return null;
   }
 
-  const handleSave = () => {
+  const handleSave = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
     setSaved(!saved);
+  };
+
+  const handleImageClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setGalleryOpen(true);
   };
 
   return (
     <>
       <div
         className={cn(
-          "group relative rounded-2xl overflow-hidden card-lift fade-up cursor-pointer",
+          "group relative rounded-2xl overflow-hidden card-lift fade-up",
           theme === "dark" ? "bg-card" : "bg-white"
         )}
         style={{
           animationDelay: `${index * 50}ms`,
         }}
-        onClick={() => setModalOpen(true)}
+        onMouseEnter={handlePrefetch}
+        onMouseLeave={handleCancelPrefetch}
+        onFocus={handlePrefetch}
+        onBlur={handleCancelPrefetch}
       >
-        {/* Vehicle Image */}
-        <div className="relative aspect-[16/10] overflow-hidden">
+        {/* Vehicle Image - Click to view gallery */}
+        <div 
+          className="relative aspect-[16/10] overflow-hidden cursor-pointer"
+          onClick={handleImageClick}
+        >
           <img
             src={vehicle.image}
             alt={`${vehicle.year} ${vehicle.make} ${vehicle.model}`}
@@ -74,10 +131,7 @@ export function VehicleCard({ vehicle, index = 0 }: VehicleCardProps) {
           {/* Quick Actions - Appear on Hover */}
           <div className="absolute top-4 right-4 flex gap-2 opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-2 group-hover:translate-y-0">
             <button
-              onClick={(e) => {
-                e.stopPropagation();
-                handleSave();
-              }}
+              onClick={handleSave}
               className={cn(
                 "p-3 rounded-full backdrop-blur-xl transition-all duration-200 hover:scale-110 active:scale-95",
                 saved
@@ -89,21 +143,6 @@ export function VehicleCard({ vehicle, index = 0 }: VehicleCardProps) {
               aria-label={saved ? "Unsave vehicle" : "Save vehicle"}
             >
               <Heart className={cn("w-5 h-5", saved && "fill-current")} />
-            </button>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                setModalOpen(true);
-              }}
-              className={cn(
-                "p-3 rounded-full backdrop-blur-xl transition-all duration-200 hover:scale-110 active:scale-95",
-                theme === "dark"
-                  ? "bg-secondary/80 text-foreground hover:bg-secondary"
-                  : "bg-white/80 text-foreground hover:bg-white"
-              )}
-              aria-label="View details"
-            >
-              <Eye className="w-5 h-5" />
             </button>
           </div>
 
@@ -120,8 +159,12 @@ export function VehicleCard({ vehicle, index = 0 }: VehicleCardProps) {
           </div>
         </div>
 
-        {/* Card Content */}
-        <div className="p-6 font-inter">
+        {/* Card Content - Click to view full listing */}
+        <Link 
+          href={`/vehicles/${vehicle.id}`} 
+          className="block p-6 font-inter hover:bg-secondary/30 transition-colors"
+          prefetch={false}
+        >
           <h3 className="text-2xl font-bold mb-2">
             {vehicle.year} {vehicle.make}
           </h3>
@@ -150,26 +193,27 @@ export function VehicleCard({ vehicle, index = 0 }: VehicleCardProps) {
           </div>
 
           {/* CTA Button */}
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              // Handle test drive booking
-            }}
-            className="mt-6 w-full py-3 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-500 text-white font-medium hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
-          >
+          <div className="mt-6 w-full py-3 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-500 text-white font-medium hover:opacity-90 transition-opacity flex items-center justify-center gap-2">
             <Calendar className="w-4 h-4" />
-            Schedule Test Drive
-          </button>
-        </div>
+            View Full Details
+          </div>
+        </Link>
 
         {/* Gradient Border Effect */}
         <div className="absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 gradient-border pointer-events-none" />
       </div>
 
-      <VehicleDetailModal
+      {/* <VehicleDetailModal
         vehicle={vehicle}
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
+      /> */}
+
+      <ImageGalleryModal
+        isOpen={galleryOpen}
+        onClose={() => setGalleryOpen(false)}
+        images={[vehicle.image]}
+        vehicleTitle={`${vehicle.year} ${vehicle.make} ${vehicle.model}`}
       />
     </>
   );

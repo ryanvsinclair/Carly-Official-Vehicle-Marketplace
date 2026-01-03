@@ -160,7 +160,7 @@ export function VehicleDetailModal({ vehicle, isOpen, onClose }: VehicleDetailMo
           </div>
 
           {/* CTAs */}
-          <div className="flex gap-4 mb-12">
+          <div className="flex gap-4 mb-6">
             <button className="flex-1 py-4 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-500 text-white font-medium hover:opacity-90 transition-opacity flex items-center justify-center gap-2">
               <Calendar className="w-5 h-5" />
               Schedule Test Drive
@@ -170,6 +170,16 @@ export function VehicleDetailModal({ vehicle, isOpen, onClose }: VehicleDetailMo
               Contact Seller
             </button>
           </div>
+
+          {/* View Full Details Link */}
+          <a 
+            href={`/vehicles/${vehicle.id}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="block mb-12 py-3 px-6 rounded-xl border-2 border-indigo-600/30 hover:border-indigo-600 hover:bg-indigo-600/10 transition-all font-medium text-center bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-500 bg-clip-text text-transparent"
+          >
+            View Full Details & SEO Page
+          </a>
 
           {/* Specifications Grid */}
           <div className="mb-12">

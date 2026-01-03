@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -52,13 +52,6 @@ export function PublishChecklistModal({
   const [photoCount, setPhotoCount] = useState(0);
   const [loadingPhotos, setLoadingPhotos] = useState(true);
 
-  // Check photo count on modal open
-  useState(() => {
-    if (open && vehicle?.id) {
-      checkPhotoCount();
-    }
-  });
-
   const checkPhotoCount = async () => {
     setLoadingPhotos(true);
     try {
@@ -76,6 +69,13 @@ export function PublishChecklistModal({
       setLoadingPhotos(false);
     }
   };
+
+  // Check photo count on modal open
+  useEffect(() => {
+    if (open && vehicle?.id) {
+      checkPhotoCount();
+    }
+  }, [open, vehicle?.id]);
 
   const handleNext = () => {
     // Validation
