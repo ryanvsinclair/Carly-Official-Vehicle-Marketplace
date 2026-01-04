@@ -66,8 +66,11 @@ export default function ExplorePage() {
             price: listing.price || 0,
             mileage: listing.mileage || 0,
             transmission: listing.transmission || 'Unknown',
-            fuelType: listing.fuel_type || 'Unknown',
+            drivetrain: listing.drivetrain || 'Unknown',
+            fuelType: listing.fuel_type || 'gas',
             condition: listing.condition || 'used',
+            sellerType: listing.seller_type || 'consumer',
+            trim: listing.trim || '',
             image: images[0] || 'https://images.unsplash.com/photo-1494976388531-d1058494cdd8?w=800&q=80',
             images: images.length > 0 ? images : ['https://images.unsplash.com/photo-1494976388531-d1058494cdd8?w=800&q=80'],
             saved: false

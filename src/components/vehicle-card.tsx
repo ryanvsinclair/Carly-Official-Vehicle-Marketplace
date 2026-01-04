@@ -22,6 +22,8 @@ export interface Vehicle {
   drivetrain: 'fwd' | 'rwd' | 'awd' | '4wd';
   fuelType: string;
   condition?: string;
+  sellerType?: 'consumer' | 'dealer';
+  trim?: string;
   saved?: boolean;
 }
 
@@ -131,9 +133,23 @@ export function VehicleCard({ vehicle, index = 0 }: VehicleCardProps) {
           {/* Gradient Overlay on Hover */}
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
 
-          {/* Condition Badge - Top Left */}
+          {/* Seller Type Badge - Top Left - Show on Hover */}
+          {vehicle.sellerType && (
+            <div className="absolute top-4 left-4 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+              <span className={cn(
+                "px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide backdrop-blur-sm",
+                vehicle.sellerType === 'dealer' 
+                  ? 'bg-indigo-500/90 text-white'
+                  : 'bg-emerald-500/90 text-white'
+              )}>
+                {vehicle.sellerType === 'dealer' ? 'Dealer' : 'Private'}
+              </span>
+            </div>
+          )}
+
+          {/* Condition Badge - Bottom Right - Show on Hover */}
           {vehicle.condition && (
-            <div className="absolute top-4 left-4 z-10">
+            <div className="absolute bottom-4 right-4 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
               <span className={cn(
                 "px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide backdrop-blur-sm",
                 vehicle.condition === 'new' 
@@ -165,8 +181,8 @@ export function VehicleCard({ vehicle, index = 0 }: VehicleCardProps) {
             </button>
           </div>
 
-          {/* Price Tag */}
-          <div className="absolute bottom-4 left-4 opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-2 group-hover:translate-y-0">
+          {/* Price Tag - Always Visible */}
+          <div className="absolute bottom-4 left-4 z-10">
             <div className={cn(
               "px-4 py-2 rounded-full backdrop-blur-xl font-bold font-inter",
               theme === "dark" ? "bg-secondary/80" : "bg-white/80"
@@ -187,7 +203,10 @@ export function VehicleCard({ vehicle, index = 0 }: VehicleCardProps) {
           <h3 className="text-2xl font-bold mb-2">
             {vehicle.year} {vehicle.make}
           </h3>
-          <p className="text-xl text-muted-foreground mb-4">{vehicle.model}</p>
+          <p className="text-xl text-muted-foreground mb-1">{vehicle.model}</p>
+          {vehicle.trim && (
+            <p className="text-sm text-muted-foreground/70 mb-3">{vehicle.trim}</p>
+          )}
 
           {/* Specs Grid */}
           <div className="grid grid-cols-3 gap-4 pt-4 border-t border-border/50">
@@ -207,7 +226,13 @@ export function VehicleCard({ vehicle, index = 0 }: VehicleCardProps) {
               <p className="text-xs uppercase tracking-wider text-muted-foreground mb-1">
                 Fuel
               </p>
-              <p className="font-medium">{vehicle.fuelType}</p>
+              <p className="font-medium">{vehicle.fuelType.charAt(0).toUpperCase() + vehicle.fuelType.slice(1)}</p>
+            </div>
+            <div>
+              <p className="text-xs uppercase tracking-wider text-muted-foreground mb-1">
+                Drivetrain
+              </p>
+              <p className="font-medium">{vehicle.drivetrain.toUpperCase()}</p>
             </div>
           </div>
 

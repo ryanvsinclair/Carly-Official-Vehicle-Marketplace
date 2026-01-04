@@ -19,8 +19,9 @@ export type Database = {
           condition: string
           created_at: string | null
           description: string | null
-          drivetrain: 'fwd' | 'rwd' | 'awd' | '4wd'
+          drivetrain: string
           drivetrain_description: string | null
+          fuel_type: string
           id: string
           make: string | null
           mileage: number | null
@@ -28,7 +29,7 @@ export type Database = {
           price: number | null
           status: string | null
           title: string
-          transmission: 'automatic' | 'manual' | 'cvt'
+          transmission: string
           transmission_description: string | null
           trim: string | null
           updated_at: string | null
@@ -41,8 +42,9 @@ export type Database = {
           condition?: string
           created_at?: string | null
           description?: string | null
-          drivetrain: 'fwd' | 'rwd' | 'awd' | '4wd'
+          drivetrain: string
           drivetrain_description?: string | null
+          fuel_type?: string
           id?: string
           make?: string | null
           mileage?: number | null
@@ -50,7 +52,7 @@ export type Database = {
           price?: number | null
           status?: string | null
           title: string
-          transmission: 'automatic' | 'manual' | 'cvt'
+          transmission: string
           transmission_description?: string | null
           trim?: string | null
           updated_at?: string | null
@@ -63,8 +65,9 @@ export type Database = {
           condition?: string
           created_at?: string | null
           description?: string | null
-          drivetrain?: 'fwd' | 'rwd' | 'awd' | '4wd'
+          drivetrain?: string
           drivetrain_description?: string | null
+          fuel_type?: string
           id?: string
           make?: string | null
           mileage?: number | null
@@ -72,7 +75,7 @@ export type Database = {
           price?: number | null
           status?: string | null
           title?: string
-          transmission?: 'automatic' | 'manual' | 'cvt'
+          transmission?: string
           transmission_description?: string | null
           trim?: string | null
           updated_at?: string | null

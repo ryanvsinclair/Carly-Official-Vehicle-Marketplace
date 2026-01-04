@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS listings (
   trim TEXT,
   transmission TEXT,
   drivetrain TEXT,
+  fuel_type TEXT NOT NULL DEFAULT 'gas' CHECK (fuel_type IN ('gas', 'electric', 'hybrid')),
   mileage INTEGER,
   price DECIMAL(10, 2) DEFAULT 0,
   description TEXT,

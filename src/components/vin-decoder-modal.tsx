@@ -26,6 +26,7 @@ interface EditableFields {
   transmissionDescription: string;
   drivetrain: 'fwd' | 'rwd' | 'awd' | '4wd' | '';
   drivetrainDescription: string;
+  fuelType: 'gas' | 'electric' | 'hybrid';
   transmissionLocked: boolean;
   drivetrainLocked: boolean;
 }
@@ -44,6 +45,7 @@ export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecod
     transmissionDescription: "",
     drivetrain: "",
     drivetrainDescription: "",
+    fuelType: "gas",
     transmissionLocked: false,
     drivetrainLocked: false
   });
@@ -234,6 +236,9 @@ export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecod
       const make = vehicleData?.["Make"] || "";
       const model = vehicleData?.["Model"] || "";
 
+      // Fuel type is set from user selection or defaults to 'gas'
+      // VIN decoding does not provide fuel information
+      // Only canonical values allowed: 'gas', 'electric', 'hybrid'
       const { error: insertError } = await supabase
         .from("listings")
         .insert({
@@ -250,6 +255,7 @@ export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecod
           transmission_description: editableFields.transmissionDescription || null,
           drivetrain: editableFields.drivetrain,
           drivetrain_description: editableFields.drivetrainDescription || null,
+          fuel_type: editableFields.fuelType,
           mileage: parseInt(mileage),
           price: 0
         });
@@ -466,6 +472,28 @@ export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecod
                       </SelectContent>
                     </Select>
                   )}
+                </div>
+
+                <div>
+                  <label className="text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400 mb-2 block">
+                    Fuel Type (Required) *
+                  </label>
+                  <Select
+                    value={editableFields.fuelType}
+                    onValueChange={(value) => setEditableFields(prev => ({ 
+                      ...prev, 
+                      fuelType: value as 'gas' | 'electric' | 'hybrid'
+                    }))}
+                  >
+                    <SelectTrigger className="backdrop-blur-xl bg-white/60 dark:bg-zinc-800/60 border-white/30 dark:border-white/10">
+                      <SelectValue placeholder="Select fuel type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="gas">Gas</SelectItem>
+                      <SelectItem value="electric">Electric</SelectItem>
+                      <SelectItem value="hybrid">Hybrid</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
                 
                 <Button

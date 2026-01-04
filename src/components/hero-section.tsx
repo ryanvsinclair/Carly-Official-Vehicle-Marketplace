@@ -37,7 +37,7 @@ export function HeroSection() {
 
       {/* Content */}
       <div className={`max-w-7xl mx-auto px-8 text-center ${mounted ? 'fade-in' : ''}`}>
-        <h1 className="text-7xl md:text-8xl font-bold mb-6 gradient-text tracking-tight">
+        <h1 className="text-5xl md:text-6xl lg:text-7xl font-light tracking-tight leading-[1.1] bg-gradient-to-r from-blue-500 to-purple-500 bg-clip-text text-transparent dark:drop-shadow-[0_0_12px_rgba(139,92,246,0.35)] mb-6">
           Drive Your Dreams
         </h1>
         <p className="text-xl md:text-2xl text-muted-foreground mb-12 max-w-3xl mx-auto">
@@ -66,23 +66,6 @@ export function HeroSection() {
               <span className="relative z-10">Search</span>
             </button>
           </div>
-        </div>
-
-        {/* Quick Filters */}
-        <div className={`mt-8 flex items-center justify-center gap-4 flex-wrap ${mounted ? 'slide-down' : ''}`}>
-          {["Luxury", "Sports", "SUV", "Electric", "Classic"].map((filter, index) => (
-            <button
-              key={filter}
-              style={mounted ? { animationDelay: `${index * 50}ms` } : undefined}
-              className={`px-6 py-2 rounded-full text-sm font-medium transition-all duration-200 hover:scale-110 hover:-translate-y-1 active:scale-95 ${
-                theme === "dark"
-                  ? "bg-secondary/50 hover:bg-secondary border border-border/50 hover:border-primary/50"
-                  : "bg-white/50 hover:bg-white/80 border border-border/30 hover:border-primary/30"
-              }`}
-            >
-              {filter}
-            </button>
-          ))}
         </div>
       </div>
     </section>

@@ -29,24 +29,24 @@
 
   .dark {
     /* Dark Mode - Cinematic */
-    --background: 240 17% 9%; /* Lighter by 40% from 3.9% */
+    --background: 240 17% 3.9%; /* #0A0A0F near-black with blue tint */
     --foreground: 240 5% 90%; /* #E5E5E7 */
-    --card: 240 11% 16%; /* Lighter by 40% from 10% */
+    --card: 240 11% 10%; /* #1A1A24 */
     --card-foreground: 240 5% 90%;
-    --popover: 240 11% 16%;
+    --popover: 240 11% 10%;
     --popover-foreground: 240 5% 90%;
     --primary: 243 75% 59%; /* #4F46E5 indigo-600 */
     --primary-foreground: 0 0% 98%;
-    --secondary: 240 9% 25%; /* Lighter by 40% from 17.6% */
+    --secondary: 240 9% 17.6%; /* #2D2D3A */
     --secondary-foreground: 240 5% 90%;
-    --muted: 240 9% 25%;
+    --muted: 240 9% 17.6%;
     --muted-foreground: 240 5% 64.9%;
     --accent: 271 76% 53%; /* #A855F7 purple-500 */
     --accent-foreground: 0 0% 98%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
-    --border: 240 9% 25%;
-    --input: 240 9% 25%;
+    --border: 240 9% 17.6%;
+    --input: 240 9% 17.6%;
     --ring: 243 75% 59%;
   }
 }
@@ -95,7 +95,7 @@
   }
 
   .gradient-text {
-    background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 50%, #A855F7 100%);
+    background: linear-gradient(135deg, #3B82F6 0%, #7C3AED 50%, #A855F7 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;

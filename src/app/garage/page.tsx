@@ -393,14 +393,12 @@ export default function GaragePage() {
             )}
           </div>
           </div>
-          {statusFilter === "staged" && (
-            <button 
-              onClick={() => setVinModalOpen(true)}
-              className="px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-500 text-white hover:opacity-90 hover:scale-105 active:scale-95 transition-all duration-200"
-            >
-              Upload Vehicle
-            </button>
-          )}
+          <button 
+            onClick={() => setVinModalOpen(true)}
+            className="px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-500 text-white hover:opacity-90 hover:scale-105 active:scale-95 transition-all duration-200"
+          >
+            Upload Vehicle
+          </button>
         </div>
 
         {/* Vehicle Grid */}

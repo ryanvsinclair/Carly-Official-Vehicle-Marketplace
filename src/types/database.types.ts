@@ -20,7 +20,7 @@ export type Database = {
           created_at: string | null
           description: string | null
           drivetrain: string | null
-          fuel_type: string | null
+          fuel_type: string
           id: string
           make: string | null
           mileage: number | null
@@ -41,7 +41,7 @@ export type Database = {
           created_at?: string | null
           description?: string | null
           drivetrain?: string | null
-          fuel_type?: string | null
+          fuel_type?: string
           id?: string
           make?: string | null
           mileage?: number | null
@@ -62,7 +62,7 @@ export type Database = {
           created_at?: string | null
           description?: string | null
           drivetrain?: string | null
-          fuel_type?: string | null
+          fuel_type?: string
           id?: string
           make?: string | null
           mileage?: number | null

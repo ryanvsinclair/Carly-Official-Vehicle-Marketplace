@@ -98,7 +98,7 @@ export function Navigation() {
       >
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           {/* Logo */}
-          <Link href="/" className="text-2xl font-bold gradient-text transition-all duration-200 hover:scale-105 active:scale-95">
+          <Link href="/" className="text-2xl font-bold bg-gradient-to-r from-blue-500 to-purple-500 bg-clip-text text-transparent dark:drop-shadow-[0_0_12px_rgba(139,92,246,0.35)] transition-all duration-200 hover:scale-105 active:scale-95">
             Carly
           </Link>
 
@@ -112,10 +112,10 @@ export function Navigation() {
                 className={cn(
                   "text-sm font-medium tracking-wide transition-all duration-200",
                   pathname === link.href
-                    ? "gradient-text"
-                    : "text-foreground/80 hover:text-foreground hover:gradient-text"
+                    ? "bg-gradient-to-r from-blue-500 to-purple-500 bg-clip-text text-transparent dark:drop-shadow-[0_0_12px_rgba(139,92,246,0.35)]"
+                    : "text-foreground/80 hover:text-foreground hover:bg-gradient-to-r hover:from-blue-500 hover:to-purple-500 hover:bg-clip-text hover:text-transparent"
                 )}
-                style={pathname === link.href ? { textShadow: '0 0 30px rgba(99, 102, 241, 0.8), 0 0 60px rgba(139, 92, 246, 0.6)' } : undefined}
+                style={pathname === link.href ? {} : undefined}
               >
                 {link.label}
               </Link>
@@ -127,10 +127,10 @@ export function Navigation() {
               className={cn(
                 "text-sm font-medium tracking-wide transition-all duration-200",
                 pathname === "/profile"
-                  ? "gradient-text"
-                  : "text-foreground/80 hover:text-foreground hover:gradient-text"
+                  ? "bg-gradient-to-r from-blue-500 to-purple-500 bg-clip-text text-transparent dark:drop-shadow-[0_0_12px_rgba(139,92,246,0.35)]"
+                  : "text-foreground/80 hover:text-foreground hover:bg-gradient-to-r hover:from-blue-500 hover:to-purple-500 hover:bg-clip-text hover:text-transparent"
               )}
-              style={pathname === "/profile" ? { textShadow: '0 0 30px rgba(99, 102, 241, 0.8), 0 0 60px rgba(139, 92, 246, 0.6)' } : undefined}
+              style={pathname === "/profile" ? {} : undefined}
             >
               Profile
             </button>
