@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS listings (
   user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
   vin TEXT UNIQUE NOT NULL,
   title TEXT NOT NULL,
-  status TEXT DEFAULT 'staged' CHECK (status IN ('staged', 'active', 'sold', 'archived')),
+  status TEXT DEFAULT 'staged' CHECK (status IN ('staged', 'published', 'sold', 'archived')),
   year TEXT,
   make TEXT,
   model TEXT,

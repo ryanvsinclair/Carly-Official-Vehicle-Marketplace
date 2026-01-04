@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
@@ -21,8 +22,12 @@ interface VehicleData {
 interface EditableFields {
   title: string;
   trim: string;
-  transmission: string;
-  drivetrain: string;
+  transmission: 'automatic' | 'manual' | 'cvt' | '';
+  transmissionDescription: string;
+  drivetrain: 'fwd' | 'rwd' | 'awd' | '4wd' | '';
+  drivetrainDescription: string;
+  transmissionLocked: boolean;
+  drivetrainLocked: boolean;
 }
 
 export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecoderModalProps) {
@@ -36,8 +41,73 @@ export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecod
     title: "",
     trim: "",
     transmission: "",
-    drivetrain: ""
+    transmissionDescription: "",
+    drivetrain: "",
+    drivetrainDescription: "",
+    transmissionLocked: false,
+    drivetrainLocked: false
   });
+
+  const normalizeTransmission = (fullDescription: string): 'automatic' | 'manual' | 'cvt' | '' => {
+    if (!fullDescription || fullDescription.trim() === '') {
+      return '';
+    }
+    
+    const normalized = fullDescription.toLowerCase().trim();
+    
+    if (normalized === 'unknown' || normalized === 'not available' || normalized === 'n/a') {
+      return '';
+    }
+    
+    if (normalized.includes('cvt') || normalized.includes('continuously variable')) {
+      return 'cvt';
+    }
+    
+    if (normalized.includes('manual') || normalized.includes('m/t') || normalized.includes(' mt')) {
+      return 'manual';
+    }
+    
+    if (normalized.includes('automatic') || normalized.includes('a/t') || 
+        normalized.includes('auto') || /\d-speed/.test(normalized) || normalized.includes(' at')) {
+      return 'automatic';
+    }
+    
+    return '';
+  };
+
+  const normalizeDrivetrain = (fullDescription: string): 'fwd' | 'rwd' | 'awd' | '4wd' | '' => {
+    if (!fullDescription || fullDescription.trim() === '') {
+      return '';
+    }
+    
+    const normalized = fullDescription.toLowerCase().trim();
+    
+    if (normalized === 'unknown' || normalized === 'not available' || normalized === 'n/a') {
+      return '';
+    }
+    
+    if (normalized.includes('4wd') || normalized.includes('4-wheel') || 
+        normalized.includes('4x4') || normalized.includes('4 wheel')) {
+      return '4wd';
+    }
+    
+    if (normalized.includes('awd') || normalized.includes('all-wheel') || 
+        normalized.includes('all wheel')) {
+      return 'awd';
+    }
+    
+    if (normalized.includes('fwd') || normalized.includes('front-wheel') || 
+        normalized.includes('front wheel')) {
+      return 'fwd';
+    }
+    
+    if (normalized.includes('rwd') || normalized.includes('rear-wheel') || 
+        normalized.includes('rear wheel')) {
+      return 'rwd';
+    }
+    
+    return '';
+  };
 
   const decodeVin = async () => {
     if (!vin || vin.length !== 17) {
@@ -73,18 +143,27 @@ export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecod
         });
         setVehicleData(decoded);
         
-        // Set editable fields with decoded values or empty strings
         const year = decoded["Model Year"] || "";
         const make = decoded["Make"] || "";
         const model = decoded["Model"] || "";
         const trim = decoded["Trim"] || "";
         const title = `${year} ${make} ${model} ${trim}`.trim() || "";
         
+        const decodedTransmissionFull = decoded["Transmission Style"] || "";
+        const normalizedTransmission = normalizeTransmission(decodedTransmissionFull);
+        
+        const decodedDrivetrainFull = decoded["Drive Type"] || "";
+        const normalizedDrivetrain = normalizeDrivetrain(decodedDrivetrainFull);
+        
         setEditableFields({
           title: title,
           trim: trim,
-          transmission: decoded["Transmission Style"] || "",
-          drivetrain: decoded["Drive Type"] || ""
+          transmission: normalizedTransmission,
+          transmissionDescription: decodedTransmissionFull,
+          drivetrain: normalizedDrivetrain,
+          drivetrainDescription: decodedDrivetrainFull,
+          transmissionLocked: normalizedTransmission !== '',
+          drivetrainLocked: normalizedDrivetrain !== ''
         });
       }
     } catch (err) {
@@ -103,7 +182,11 @@ export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecod
       title: "",
       trim: "",
       transmission: "",
-      drivetrain: ""
+      transmissionDescription: "",
+      drivetrain: "",
+      drivetrainDescription: "",
+      transmissionLocked: false,
+      drivetrainLocked: false
     });
     onOpenChange(false);
   };
@@ -157,13 +240,16 @@ export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecod
           user_id: user.id,
           vin: vin,
           status: "staged",
+          condition: "used",
           title: editableFields.title,
           year: year || null,
           make: make || null,
           model: model || null,
           trim: editableFields.trim,
           transmission: editableFields.transmission,
+          transmission_description: editableFields.transmissionDescription || null,
           drivetrain: editableFields.drivetrain,
+          drivetrain_description: editableFields.drivetrainDescription || null,
           mileage: parseInt(mileage),
           price: 0
         });
@@ -309,24 +395,77 @@ export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecod
                   <label className="text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400 mb-2 block">
                     Transmission (Required) *
                   </label>
-                  <Input
-                    placeholder="Enter transmission type"
-                    value={editableFields.transmission}
-                    onChange={(e) => setEditableFields(prev => ({ ...prev, transmission: e.target.value }))}
-                    className="backdrop-blur-xl bg-white/60 dark:bg-zinc-800/60 border-white/30 dark:border-white/10"
-                  />
+                  {editableFields.transmissionLocked ? (
+                    <div>
+                      <Input
+                        value={editableFields.transmission.charAt(0).toUpperCase() + editableFields.transmission.slice(1)}
+                        disabled
+                        className="backdrop-blur-xl bg-white/40 dark:bg-zinc-800/40 border-white/20 dark:border-white/5 cursor-not-allowed"
+                      />
+                      {editableFields.transmissionDescription && (
+                        <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+                          {editableFields.transmissionDescription}
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <Select
+                      value={editableFields.transmission}
+                      onValueChange={(value) => setEditableFields(prev => ({ 
+                        ...prev, 
+                        transmission: value as 'automatic' | 'manual' | 'cvt',
+                        transmissionDescription: ''
+                      }))}
+                    >
+                      <SelectTrigger className="backdrop-blur-xl bg-white/60 dark:bg-zinc-800/60 border-white/30 dark:border-white/10">
+                        <SelectValue placeholder="Select transmission type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="automatic">Automatic</SelectItem>
+                        <SelectItem value="manual">Manual</SelectItem>
+                        <SelectItem value="cvt">CVT</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
                 </div>
 
                 <div>
                   <label className="text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400 mb-2 block">
                     Drivetrain (Required) *
                   </label>
-                  <Input
-                    placeholder="Enter drivetrain type"
-                    value={editableFields.drivetrain}
-                    onChange={(e) => setEditableFields(prev => ({ ...prev, drivetrain: e.target.value }))}
-                    className="backdrop-blur-xl bg-white/60 dark:bg-zinc-800/60 border-white/30 dark:border-white/10"
-                  />
+                  {editableFields.drivetrainLocked ? (
+                    <div>
+                      <Input
+                        value={editableFields.drivetrain.toUpperCase()}
+                        disabled
+                        className="backdrop-blur-xl bg-white/40 dark:bg-zinc-800/40 border-white/20 dark:border-white/5 cursor-not-allowed"
+                      />
+                      {editableFields.drivetrainDescription && (
+                        <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+                          {editableFields.drivetrainDescription}
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <Select
+                      value={editableFields.drivetrain}
+                      onValueChange={(value) => setEditableFields(prev => ({ 
+                        ...prev, 
+                        drivetrain: value as 'fwd' | 'rwd' | 'awd' | '4wd',
+                        drivetrainDescription: ''
+                      }))}
+                    >
+                      <SelectTrigger className="backdrop-blur-xl bg-white/60 dark:bg-zinc-800/60 border-white/30 dark:border-white/10">
+                        <SelectValue placeholder="Select drivetrain type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="fwd">Front-Wheel Drive</SelectItem>
+                        <SelectItem value="rwd">Rear-Wheel Drive</SelectItem>
+                        <SelectItem value="awd">All-Wheel Drive</SelectItem>
+                        <SelectItem value="4wd">Four-Wheel Drive</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
                 </div>
                 
                 <Button

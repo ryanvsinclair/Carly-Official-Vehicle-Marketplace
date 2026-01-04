@@ -186,7 +186,7 @@ export function PublishChecklistModal({
         .update({
           price: parseFloat(price),
           mileage: parseInt(currentKm),
-          status: 'active',
+          status: 'published',
           verification_status: verificationStatus,
           updated_at: new Date().toISOString()
         })

@@ -3,14 +3,11 @@
 import { Button } from "@/components/ui/button";
 import { Search } from "lucide-react";
 import { useTheme } from "next-themes";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 
 export function HeroSection() {
   const { theme } = useTheme();
   const [mounted, setMounted] = useState(false);
-  const [glowPosition, setGlowPosition] = useState({ x: 50, y: 50 });
-  const [isHovering, setIsHovering] = useState(false);
-  const buttonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -20,27 +17,18 @@ export function HeroSection() {
     return null;
   }
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLButtonElement>) => {
-    if (!buttonRef.current) return;
-    
-    const rect = buttonRef.current.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * 100;
-    
-    setGlowPosition({ x, y: 50 });
-  };
-
   return (
     <section className="relative min-h-[90vh] flex items-center justify-center overflow-hidden">
       {/* Gradient Background with Mesh */}
       <div className="absolute inset-0 -z-10">
-        <div className="absolute inset-0 bg-gradient-to-br from-indigo-600/20 via-violet-600/20 to-purple-500/20 dark:from-indigo-600/30 dark:via-violet-600/30 dark:to-purple-500/30" />
+        <div className="absolute inset-0 bg-gradient-to-br from-[#1916F4]/20 via-violet-600/20 to-purple-500/20 dark:from-[#1916F4]/30 dark:via-violet-600/30 dark:to-purple-500/30" />
         
         {/* Animated Gradient Orbs */}
-        <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-indigo-600/30 rounded-full blur-[120px] animate-pulse" 
+        <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-[#1916F4]/30 rounded-full blur-[120px] animate-pulse" 
              style={{ animationDuration: '8s' }} />
         <div className="absolute bottom-1/4 right-1/4 w-[500px] h-[500px] bg-purple-500/30 rounded-full blur-[120px] animate-pulse" 
              style={{ animationDuration: '10s', animationDelay: '2s' }} />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] bg-violet-600/20 rounded-full blur-[100px] animate-pulse" 
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] bg-violet-600/15 rounded-full blur-[100px] animate-pulse" 
              style={{ animationDuration: '12s', animationDelay: '4s' }} />
       </div>
 
@@ -73,27 +61,9 @@ export function HeroSection() {
               />
             </div>
             <button
-              ref={buttonRef}
-              onMouseMove={handleMouseMove}
-              onMouseEnter={() => setIsHovering(true)}
-              onMouseLeave={() => setIsHovering(false)}
               className="relative px-6 py-3 text-xs font-medium rounded-full bg-zinc-200 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 hover:scale-105 active:scale-95 transition-all duration-200"
             >
               <span className="relative z-10">Search</span>
-              {/* Glowing circle that tracks cursor on x-axis only */}
-              <div
-                className="absolute pointer-events-none transition-all duration-200 ease-out"
-                style={{
-                  left: `${glowPosition.x}%`,
-                  top: '50%',
-                  transform: 'translate(-50%, -50%)',
-                  width: '120px',
-                  height: '120px',
-                  background: 'radial-gradient(circle, rgba(79, 70, 229, 1) 0%, rgba(124, 58, 237, 0.9) 20%, rgba(168, 85, 247, 0.7) 40%, rgba(168, 85, 247, 0.5) 60%, transparent 80%)',
-                  filter: 'blur(20px)',
-                  opacity: isHovering ? 1 : 0.8,
-                }}
-              />
             </button>
           </div>
         </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Navigation } from "@/components/navigation";
 import { Footer } from "@/components/footer";
 import { VinDecoderModal } from "@/components/vin-decoder-modal";
@@ -8,7 +8,7 @@ import { PublishChecklistModal } from "@/components/publish-checklist-modal";
 import ImageUploadModal from "@/components/image-upload-modal";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { Edit2, Check, X, Copy, FileText, Upload, Image as ImageIcon, Loader2, Eye, Images, Trash2 } from "lucide-react";
+import { Edit2, Check, X, Copy, FileText, Upload, Image as ImageIcon, Loader2, Eye, Images, Trash2, ChevronDown } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,9 +21,11 @@ export default function GaragePage() {
   const { toast } = useToast();
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState("saved");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
   const [vinModalOpen, setVinModalOpen] = useState(false);
-  const [stagedVehicles, setStagedVehicles] = useState<any[]>([]);
+  const [vehicles, setVehicles] = useState<any[]>([]);
   const [editingVehicle, setEditingVehicle] = useState<string | null>(null);
   const [editMileage, setEditMileage] = useState<number>(0);
   const [copiedVin, setCopiedVin] = useState<string | null>(null);
@@ -43,10 +45,7 @@ export default function GaragePage() {
   const [publishModalOpen, setPublishModalOpen] = useState(false);
   const [selectedVehicleForPublish, setSelectedVehicleForPublish] = useState<any>(null);
 
-  const tabs = [
-    { id: "saved", label: "Saved" },
-    { id: "personal", label: "Personal" },
-  ];
+
 
   useEffect(() => {
     checkUser();
@@ -54,7 +53,7 @@ export default function GaragePage() {
 
   useEffect(() => {
     if (user) {
-      loadStagedVehicles();
+      loadVehicles();
     }
   }, [user]);
 
@@ -68,7 +67,7 @@ export default function GaragePage() {
     setLoading(false);
   };
 
-  const loadStagedVehicles = async () => {
+  const loadVehicles = async () => {
     const { data, error } = await supabase
       .from("listings")
       .select(`
@@ -81,13 +80,33 @@ export default function GaragePage() {
         )
       `)
       .eq("user_id", user.id)
-      .eq("status", "staged")
       .order("created_at", { ascending: false });
 
     if (!error && data) {
-      setStagedVehicles(data);
+      setVehicles(data);
     }
   };
+
+  // Derived views from unified state
+  const stagedVehicles = vehicles.filter(v => v.status === 'staged');
+  const publishedVehicles = vehicles.filter(v => v.status === 'published');
+  const archivedVehicles = vehicles.filter(v => v.status === 'archived');
+
+  // Handle click outside to close dropdowns
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setDropdownOpen(false);
+      }
+    };
+
+    if (dropdownOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [dropdownOpen]);
 
   const handleUpdateMileage = async (vehicleId: string) => {
     const { error } = await supabase
@@ -97,7 +116,7 @@ export default function GaragePage() {
 
     if (!error) {
       setEditingVehicle(null);
-      loadStagedVehicles();
+      loadVehicles();
     }
   };
 
@@ -265,7 +284,7 @@ export default function GaragePage() {
       setInspectionFile(null);
       
       // Reload vehicles to show new images
-      loadStagedVehicles();
+      loadVehicles();
       
     } catch (error: any) {
       console.error('Save docs error:', error);
@@ -302,7 +321,7 @@ export default function GaragePage() {
         description: "Your vehicle has been removed from public view."
       });
 
-      loadStagedVehicles();
+      loadVehicles();
     } catch (error: any) {
       console.error('Unpublish error:', error);
       toast({
@@ -333,58 +352,87 @@ export default function GaragePage() {
         </div>
 
         <div className="max-w-7xl mx-auto">
-        {/* Tab Navigation */}
-        <div className="flex gap-4 mb-8 border-b border-border/50">
-          {tabs.map((tab, index) => (
+        {/* Status Filter Dropdown */}
+        <div className="flex justify-between items-center mb-8">
+          <div className="flex gap-4">
+          <div className="relative min-w-[200px]" ref={dropdownRef}>
             <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              style={{ animationDelay: `${index * 50}ms` }}
-              className={`px-6 py-3 font-medium transition-all duration-200 relative hover:scale-105 fade-in ${
-                activeTab === tab.id
-                  ? "text-primary"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
+              onClick={() => setDropdownOpen(!dropdownOpen)}
+              className="w-full px-5 py-3.5 pr-11 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm font-medium text-zinc-900 dark:text-zinc-100 shadow-sm hover:border-zinc-300 dark:hover:border-zinc-700 transition-all duration-150 cursor-pointer text-left"
             >
-              {tab.label}
-              {activeTab === tab.id && (
-                <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-500 scale-in" />
-              )}
+              {statusFilter === "all" ? "All Vehicles" : 
+               statusFilter === "staged" ? "Drafts" : 
+               statusFilter === "published" ? "Published" : "Archived"}
             </button>
-          ))}
+            <ChevronDown className={`absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none text-zinc-500 dark:text-zinc-400 transition-transform duration-200 ${dropdownOpen ? 'rotate-180' : ''}`} />
+            
+            {dropdownOpen && (
+              <div className="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-zinc-900 rounded-lg shadow-lg border border-zinc-200 dark:border-zinc-800 overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+                {[
+                  { value: "all", label: "All Vehicles" },
+                  { value: "staged", label: "Drafts" },
+                  { value: "published", label: "Published" },
+                  { value: "archived", label: "Archived" }
+                ].map((option) => (
+                  <button
+                    key={option.value}
+                    onClick={() => {
+                      setStatusFilter(option.value);
+                      setDropdownOpen(false);
+                    }}
+                    className={`w-full px-5 py-3.5 text-left text-sm transition-colors duration-100 ${
+                      statusFilter === option.value
+                        ? "bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 font-medium"
+                        : "text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800/50"
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          </div>
+          {statusFilter === "staged" && (
+            <button 
+              onClick={() => setVinModalOpen(true)}
+              className="px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-500 text-white hover:opacity-90 hover:scale-105 active:scale-95 transition-all duration-200"
+            >
+              Upload Vehicle
+            </button>
+          )}
         </div>
 
-        {/* Tab Content */}
+        {/* Vehicle Grid */}
         <div className="mt-8 fade-up">
-          {activeTab === "saved" && (
-            <div>
-              <p className="text-muted-foreground mb-4">Saved vehicles from public marketplace</p>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                <p className="text-muted-foreground col-span-full text-center py-12">
-                  No saved vehicles yet
-                </p>
-              </div>
-            </div>
-          )}
-          
-          {activeTab === "personal" && (
-            <div>
-              <div className="flex justify-between items-center mb-6">
-                <p className="text-muted-foreground">Your staging area for listing creation</p>
-                <button 
-                  onClick={() => setVinModalOpen(true)}
-                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-500 text-white hover:opacity-90 hover:scale-105 active:scale-95 transition-all duration-200"
-                >
-                  Upload Vehicle
-                </button>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {stagedVehicles.length === 0 ? (
-                  <p className="text-muted-foreground col-span-full text-center py-12">
-                    No vehicles in staging
-                  </p>
-                ) : (
-                  stagedVehicles.map((vehicle) => {
+          {(() => {
+            let filteredVehicles = statusFilter === "all" 
+              ? vehicles 
+              : statusFilter === "staged"
+              ? stagedVehicles
+              : statusFilter === "published"
+              ? publishedVehicles
+              : archivedVehicles;
+
+            const statusDescription = 
+              statusFilter === "all" 
+                ? "All your vehicle listings"
+                : statusFilter === "staged"
+                ? "Draft listings - not visible to the public"
+                : statusFilter === "published"
+                ? "Published listings - visible on the marketplace"
+                : "Archived listings - removed from circulation";
+
+            return (
+              <div>
+                <p className="text-muted-foreground mb-6">{statusDescription}</p>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {filteredVehicles.length === 0 ? (
+                    <p className="text-muted-foreground col-span-full text-center py-12">
+                      No vehicles {statusFilter === "all" ? "found" : "in this category"}
+                    </p>
+                  ) : (
+                    filteredVehicles.map((vehicle) => {
                     const primaryImage = vehicle.vehicle_images?.find((img: any) => img.is_primary) || vehicle.vehicle_images?.[0];
                     const imageUrl = primaryImage 
                       ? supabase.storage.from('vehicle-images').getPublicUrl(primaryImage.path).data.publicUrl
@@ -526,50 +574,45 @@ export default function GaragePage() {
                               <span>{vehicle.drivetrain}</span>
                             </div>
                           )}
+                          <div className="flex justify-between items-center">
+                            <span className="text-muted-foreground">Condition:</span>
+                            <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+                              vehicle.condition === 'new' 
+                                ? 'bg-blue-500/20 text-blue-600 dark:text-blue-400'
+                                : vehicle.condition === 'cpo'
+                                ? 'bg-purple-500/20 text-purple-600 dark:text-purple-400'
+                                : 'bg-zinc-500/20 text-zinc-600 dark:text-zinc-400'
+                            }`}>
+                              {vehicle.condition === 'new' ? 'New' : vehicle.condition === 'cpo' ? 'CPO' : 'Used'}
+                            </span>
+                          </div>
                         </div>
-                        <div className="pt-4">
-                          <span className={`inline-block px-3 py-1 rounded-full text-base font-medium ${
-                            vehicle.status === 'active' 
-                              ? 'bg-green-500/20 text-green-600 dark:text-green-400'
-                              : 'bg-yellow-500/20 text-yellow-600 dark:text-yellow-400'
-                          }`}>
-                            {vehicle.status === 'active' ? 'Published' : 'Staged'}
-                          </span>
-                        </div>
-                        <div className="pt-4 flex gap-3 justify-between items-center">
-                          <div className="flex gap-3">
+                        <div className="pt-4 flex gap-2.5 justify-between items-center">
+                            <div className="flex gap-2.5">
                             <button 
                               onClick={() => handleOpenDocs(vehicle)}
-                              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 text-white hover:opacity-90 transition-opacity"
+                              className="w-10 h-10 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 text-white hover:opacity-90 transition-opacity flex items-center justify-center"
+                              title="Docs"
                             >
                               <FileText className="w-4 h-4" />
-                              Docs
                             </button>
                             <button 
                               onClick={() => {
                                 setSelectedVehicleForImages(vehicle);
                                 setImageManagementOpen(true);
                               }}
-                              className="flex items-center gap-2 px-4 py-2 rounded-lg border border-indigo-600 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-600/10 transition-colors"
+                              className="w-10 h-10 rounded-full border border-indigo-600 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-600/10 transition-colors flex items-center justify-center"
+                              title="Images"
                             >
                               <Images className="w-4 h-4" />
-                              Images
                             </button>
-                          </div>
-                          <div className="flex gap-3 items-center">
-                            {/* {hoveredVehicle === vehicle.id && (
-                              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-indigo-600 text-white text-sm animate-in fade-in slide-in-from-bottom-2 duration-200">
-                                <Eye className="w-4 h-4" />
-                                View Details
-                              </div>
-                            )} */}
-                            {vehicle.status === 'active' ? (
+                            {vehicle.status === 'published' ? (
                               <button 
                                 onClick={() => handleUnpublish(vehicle.id)}
-                                className="flex items-center gap-2 px-4 py-2 rounded-lg border border-red-600 text-red-600 dark:text-red-400 hover:bg-red-600/10 transition-colors"
+                                className="w-10 h-10 rounded-full border border-red-600 text-red-600 dark:text-red-400 hover:bg-red-600/10 transition-colors flex items-center justify-center"
+                                title="Remove Listing"
                               >
                                 <Trash2 className="w-4 h-4" />
-                                Remove Listing
                               </button>
                             ) : (
                               <button 
@@ -577,13 +620,20 @@ export default function GaragePage() {
                                   setSelectedVehicleForPublish(vehicle);
                                   setPublishModalOpen(true);
                                 }}
-                                className="flex items-center gap-2 px-4 py-2 rounded-lg border border-indigo-600 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-600/10 transition-colors"
+                                className="w-10 h-10 rounded-full border border-indigo-600 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-600/10 transition-colors flex items-center justify-center"
+                                title="Publish"
                               >
                                 <Upload className="w-4 h-4" />
-                                Publish
                               </button>
                             )}
-                          </div>
+                            </div>
+                          <span className={`inline-block px-3 py-1 rounded-full text-base font-medium ${
+                            vehicle.status === 'published' 
+                              ? 'bg-green-500/20 text-green-600 dark:text-green-400'
+                              : 'bg-yellow-500/20 text-yellow-600 dark:text-yellow-400'
+                          }`}>
+                            {vehicle.status === 'published' ? 'Published' : 'Staged'}
+                          </span>
                         </div>
                         </div>
                       </div>
@@ -593,7 +643,8 @@ export default function GaragePage() {
                 )}
               </div>
             </div>
-          )}
+            );
+          })()}
         </div>
         </div>
       </main>
@@ -601,7 +652,7 @@ export default function GaragePage() {
       <VinDecoderModal 
         open={vinModalOpen} 
         onOpenChange={setVinModalOpen}
-        onVehicleSaved={loadStagedVehicles}
+        onVehicleSaved={loadVehicles}
       />
 
       <Dialog open={docsModalOpen} onOpenChange={setDocsModalOpen}>
@@ -766,7 +817,7 @@ export default function GaragePage() {
         }}
         listingId={selectedVehicleForImages?.id}
         onUploadComplete={() => {
-          loadStagedVehicles();
+          loadVehicles();
         }}
       />
 
@@ -776,7 +827,7 @@ export default function GaragePage() {
         onOpenChange={setPublishModalOpen}
         vehicle={selectedVehicleForPublish}
         onPublishSuccess={() => {
-          loadStagedVehicles();
+          loadVehicles();
         }}
       />
 

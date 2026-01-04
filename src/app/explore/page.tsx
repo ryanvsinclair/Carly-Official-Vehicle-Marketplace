@@ -16,6 +16,7 @@ export default function ExplorePage() {
   const [filterOpen, setFilterOpen] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedMake, setSelectedMake] = useState<string[]>([]);
+  const [selectedCondition, setSelectedCondition] = useState<string[]>([]);
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 200000]);
   const [yearRange, setYearRange] = useState<[number, number]>([2015, 2024]);
   const [sortBy, setSortBy] = useState("newest");
@@ -32,27 +33,29 @@ export default function ExplorePage() {
       const { data, error } = await supabase
         .from('listings')
         .select('*')
-        .eq('status', 'active')
+        .eq('status', 'published')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
 
-      // Get primary images for each vehicle
+      // Get all images for each vehicle
       const vehiclesWithImages = await Promise.all(
         (data || []).map(async (listing) => {
           const { data: files } = await supabase.storage
             .from('vehicle-images')
             .list(`listings/${listing.id}/`, {
-              limit: 1,
+              limit: 100,
               offset: 0,
             });
 
-          let imageUrl = null;
+          let images: string[] = [];
           if (files && files.length > 0) {
-            const { data: urlData } = supabase.storage
-              .from('vehicle-images')
-              .getPublicUrl(`listings/${listing.id}/${files[0].name}`);
-            imageUrl = urlData.publicUrl;
+            images = files.map(file => {
+              const { data: urlData } = supabase.storage
+                .from('vehicle-images')
+                .getPublicUrl(`listings/${listing.id}/${file.name}`);
+              return urlData.publicUrl;
+            });
           }
 
           return {
@@ -64,7 +67,9 @@ export default function ExplorePage() {
             mileage: listing.mileage || 0,
             transmission: listing.transmission || 'Unknown',
             fuelType: listing.fuel_type || 'Unknown',
-            image: imageUrl || 'https://images.unsplash.com/photo-1494976388531-d1058494cdd8?w=800&q=80',
+            condition: listing.condition || 'used',
+            image: images[0] || 'https://images.unsplash.com/photo-1494976388531-d1058494cdd8?w=800&q=80',
+            images: images.length > 0 ? images : ['https://images.unsplash.com/photo-1494976388531-d1058494cdd8?w=800&q=80'],
             saved: false
           };
         })
@@ -90,12 +95,54 @@ export default function ExplorePage() {
     );
   };
 
+  const toggleCondition = (condition: string) => {
+    setSelectedCondition(prev => 
+      prev.includes(condition) ? prev.filter(c => c !== condition) : [...prev, condition]
+    );
+  };
+
   const clearFilters = () => {
     setSelectedMake([]);
+    setSelectedCondition([]);
     setPriceRange([0, 200000]);
     setYearRange([2015, 2024]);
     setSearchQuery("");
   };
+
+  // Filter vehicles
+  const filteredVehicles = vehicles.filter(vehicle => {
+    // Search query
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      const matchesSearch = 
+        vehicle.make.toLowerCase().includes(query) ||
+        vehicle.model.toLowerCase().includes(query) ||
+        `${vehicle.year}`.includes(query);
+      if (!matchesSearch) return false;
+    }
+
+    // Make filter
+    if (selectedMake.length > 0 && !selectedMake.includes(vehicle.make)) {
+      return false;
+    }
+
+    // Condition filter
+    if (selectedCondition.length > 0 && !selectedCondition.includes(vehicle.condition || 'used')) {
+      return false;
+    }
+
+    // Price range
+    if (vehicle.price < priceRange[0] || vehicle.price > priceRange[1]) {
+      return false;
+    }
+
+    // Year range
+    if (vehicle.year < yearRange[0] || vehicle.year > yearRange[1]) {
+      return false;
+    }
+
+    return true;
+  });
 
   return (
     <div className="min-h-screen">
@@ -161,7 +208,7 @@ export default function ExplorePage() {
             >
               <div className="flex items-center justify-between mb-6">
                 <h3 className="text-xl font-bold">Filters</h3>
-                {(selectedMake.length > 0 || searchQuery) && (
+                {(selectedMake.length > 0 || selectedCondition.length > 0 || searchQuery) && (
                   <button
                     onClick={clearFilters}
                     className="text-sm text-primary hover:underline"
@@ -257,14 +304,16 @@ export default function ExplorePage() {
                 <div>
                   <h4 className="text-sm font-semibold uppercase tracking-wide mb-3">Condition</h4>
                   <div className="space-y-2">
-                    {["New", "Certified Pre-Owned", "Used"].map((condition) => (
+                    {["new", "cpo", "used"].map((condition) => (
                       <label key={condition} className="flex items-center gap-3 cursor-pointer group">
                         <input
                           type="checkbox"
+                          checked={selectedCondition.includes(condition)}
+                          onChange={() => toggleCondition(condition)}
                           className="w-4 h-4 rounded border-border/50 text-primary focus:ring-primary/50"
                         />
                         <span className="text-sm group-hover:text-primary transition-colors">
-                          {condition}
+                          {condition === 'new' ? 'New' : condition === 'cpo' ? 'Certified Pre-Owned' : 'Used'}
                         </span>
                       </label>
                     ))}
@@ -279,7 +328,7 @@ export default function ExplorePage() {
             {/* Sort & Results Count */}
             <div className="flex items-center justify-between mb-8">
               <p className="text-sm text-muted-foreground">
-                Showing <span className="font-semibold text-foreground">{vehicles.length}</span> vehicles
+                Showing <span className="font-semibold text-foreground">{filteredVehicles.length}</span> vehicles
               </p>
               
               <div className="relative">
@@ -310,7 +359,7 @@ export default function ExplorePage() {
               </div>
             ) : (
               <div className="scale-in">
-                <VehicleGrid vehicles={vehicles} />
+                <VehicleGrid vehicles={filteredVehicles} />
               </div>
             )}
           </div>

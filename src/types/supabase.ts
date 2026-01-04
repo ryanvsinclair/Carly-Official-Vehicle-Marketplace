@@ -16,9 +16,11 @@ export type Database = {
     Tables: {
       listings: {
         Row: {
+          condition: string
           created_at: string | null
           description: string | null
-          drivetrain: string | null
+          drivetrain: 'fwd' | 'rwd' | 'awd' | '4wd'
+          drivetrain_description: string | null
           id: string
           make: string | null
           mileage: number | null
@@ -26,7 +28,8 @@ export type Database = {
           price: number | null
           status: string | null
           title: string
-          transmission: string | null
+          transmission: 'automatic' | 'manual' | 'cvt'
+          transmission_description: string | null
           trim: string | null
           updated_at: string | null
           user_id: string | null
@@ -35,9 +38,11 @@ export type Database = {
           year: string | null
         }
         Insert: {
+          condition?: string
           created_at?: string | null
           description?: string | null
-          drivetrain?: string | null
+          drivetrain: 'fwd' | 'rwd' | 'awd' | '4wd'
+          drivetrain_description?: string | null
           id?: string
           make?: string | null
           mileage?: number | null
@@ -45,7 +50,8 @@ export type Database = {
           price?: number | null
           status?: string | null
           title: string
-          transmission?: string | null
+          transmission: 'automatic' | 'manual' | 'cvt'
+          transmission_description?: string | null
           trim?: string | null
           updated_at?: string | null
           user_id?: string | null
@@ -54,9 +60,11 @@ export type Database = {
           year?: string | null
         }
         Update: {
+          condition?: string
           created_at?: string | null
           description?: string | null
-          drivetrain?: string | null
+          drivetrain?: 'fwd' | 'rwd' | 'awd' | '4wd'
+          drivetrain_description?: string | null
           id?: string
           make?: string | null
           mileage?: number | null
@@ -64,7 +72,8 @@ export type Database = {
           price?: number | null
           status?: string | null
           title?: string
-          transmission?: string | null
+          transmission?: 'automatic' | 'manual' | 'cvt'
+          transmission_description?: string | null
           trim?: string | null
           updated_at?: string | null
           user_id?: string | null

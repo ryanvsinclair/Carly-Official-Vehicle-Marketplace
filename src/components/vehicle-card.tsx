@@ -16,9 +16,12 @@ export interface Vehicle {
   year: number;
   price: number;
   image: string;
+  images?: string[];
   mileage: number;
-  transmission: string;
+  transmission: 'automatic' | 'manual' | 'cvt';
+  drivetrain: 'fwd' | 'rwd' | 'awd' | '4wd';
   fuelType: string;
+  condition?: string;
   saved?: boolean;
 }
 
@@ -128,6 +131,22 @@ export function VehicleCard({ vehicle, index = 0 }: VehicleCardProps) {
           {/* Gradient Overlay on Hover */}
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
 
+          {/* Condition Badge - Top Left */}
+          {vehicle.condition && (
+            <div className="absolute top-4 left-4 z-10">
+              <span className={cn(
+                "px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide backdrop-blur-sm",
+                vehicle.condition === 'new' 
+                  ? 'bg-blue-500/90 text-white'
+                  : vehicle.condition === 'cpo'
+                  ? 'bg-purple-500/90 text-white'
+                  : 'bg-zinc-500/90 text-white'
+              )}>
+                {vehicle.condition === 'new' ? 'New' : vehicle.condition === 'cpo' ? 'CPO' : 'Used'}
+              </span>
+            </div>
+          )}
+
           {/* Quick Actions - Appear on Hover */}
           <div className="absolute top-4 right-4 flex gap-2 opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-2 group-hover:translate-y-0">
             <button
@@ -182,7 +201,7 @@ export function VehicleCard({ vehicle, index = 0 }: VehicleCardProps) {
               <p className="text-xs uppercase tracking-wider text-muted-foreground mb-1">
                 Trans
               </p>
-              <p className="font-medium">{vehicle.transmission}</p>
+              <p className="font-medium">{vehicle.transmission.charAt(0).toUpperCase() + vehicle.transmission.slice(1)}</p>
             </div>
             <div>
               <p className="text-xs uppercase tracking-wider text-muted-foreground mb-1">
@@ -212,7 +231,7 @@ export function VehicleCard({ vehicle, index = 0 }: VehicleCardProps) {
       <ImageGalleryModal
         isOpen={galleryOpen}
         onClose={() => setGalleryOpen(false)}
-        images={[vehicle.image]}
+        images={vehicle.images || [vehicle.image]}
         vehicleTitle={`${vehicle.year} ${vehicle.make} ${vehicle.model}`}
       />
     </>

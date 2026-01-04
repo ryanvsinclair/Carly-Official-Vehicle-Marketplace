@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { MessageSquare, Calendar, MapPin, Gauge, Fuel, Settings, Palette } from 'lucide-react';
-import Image from 'next/image';
+import { VehicleImageGallery } from '@/components/vehicle-image-gallery';
 
 const supabase = createClient<Database>(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -95,38 +95,7 @@ export default async function VehicleDetailsPage({ params }: VehiclePageProps) {
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
           <div className="lg:col-span-2 space-y-6">
-            <div className="aspect-[21/9] overflow-hidden rounded-2xl bg-zinc-900">
-              {images.length > 0 ? (
-                <Image
-                  src={images[0]}
-                  alt={`${vehicleTitle} - Main Image`}
-                  width={1400}
-                  height={600}
-                  className="h-full w-full object-cover"
-                  priority
-                />
-              ) : (
-                <div className="flex h-full items-center justify-center text-zinc-500">
-                  No image available
-                </div>
-              )}
-            </div>
-
-            {images.length > 1 && (
-              <div className="grid grid-cols-4 gap-4">
-                {images.slice(1, 9).map((url, idx) => (
-                  <div key={idx} className="aspect-video overflow-hidden rounded-lg">
-                    <Image
-                      src={url}
-                      alt={`${vehicleTitle} - Image ${idx + 2}`}
-                      width={300}
-                      height={200}
-                      className="h-full w-full object-cover"
-                    />
-                  </div>
-                ))}
-              </div>
-            )}
+            <VehicleImageGallery images={images} vehicleTitle={vehicleTitle} />
 
             <Card className="p-6 space-y-6">
               <div>
@@ -148,7 +117,10 @@ export default async function VehicleDetailsPage({ params }: VehiclePageProps) {
                 {listing.transmission && (
                   <div className="flex items-center gap-2">
                     <Settings className="h-5 w-5" />
-                    <span>{listing.transmission}</span>
+                    <span>
+                      {listing.transmission_description || 
+                       (listing.transmission.charAt(0).toUpperCase() + listing.transmission.slice(1))}
+                    </span>
                   </div>
                 )}
                 {listing.fuel_type && (
@@ -160,7 +132,9 @@ export default async function VehicleDetailsPage({ params }: VehiclePageProps) {
                 {listing.drivetrain && (
                   <div className="flex items-center gap-2">
                     <Palette className="h-5 w-5" />
-                    <span>{listing.drivetrain}</span>
+                    <span>
+                      {listing.drivetrain_description || listing.drivetrain.toUpperCase()}
+                    </span>
                   </div>
                 )}
               </div>

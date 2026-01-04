@@ -46,10 +46,10 @@ export function Navigation() {
   useEffect(() => {
     const handleScroll = () => {
       const scrollTop = window.scrollY;
-      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const fadeDistance = 400; // Fade out over first 400px of scroll
       
-      // Calculate opacity based on scroll position
-      const opacity = Math.max(0, 1 - (scrollTop / docHeight));
+      // Calculate smooth opacity fade over short distance
+      const opacity = Math.max(0, 1 - (scrollTop / fadeDistance));
       setScrollOpacity(opacity);
       
       // Check if at top (with small threshold)

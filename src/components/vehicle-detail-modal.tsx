@@ -48,7 +48,8 @@ export function VehicleDetailModal({ vehicle, isOpen, onClose }: VehicleDetailMo
     { label: "Year", value: vehicle.year.toString() },
     { label: "Price", value: `$${vehicle.price.toLocaleString()}` },
     { label: "Kilometers", value: `${vehicle.mileage.toLocaleString()} km` },
-    { label: "Transmission", value: vehicle.transmission },
+    { label: "Transmission", value: vehicle.transmission.charAt(0).toUpperCase() + vehicle.transmission.slice(1) },
+    { label: "Drivetrain", value: vehicle.drivetrain.toUpperCase() },
     { label: "Fuel Type", value: vehicle.fuelType },
     { label: "Condition", value: "Excellent" },
     { label: "Exterior Color", value: "Midnight Blue" },
@@ -132,7 +133,7 @@ export function VehicleDetailModal({ vehicle, isOpen, onClose }: VehicleDetailMo
                 {vehicle.year} {vehicle.make} {vehicle.model}
               </h2>
               <p className="text-muted-foreground">
-                {vehicle.mileage.toLocaleString()} km • {vehicle.transmission} • {vehicle.fuelType}
+                {vehicle.mileage.toLocaleString()} km • {vehicle.transmission.charAt(0).toUpperCase() + vehicle.transmission.slice(1)} • {vehicle.fuelType}
               </p>
             </div>
 

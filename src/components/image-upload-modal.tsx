@@ -249,19 +249,25 @@ export default function ImageUploadModal({ open, onClose, listingId, onUploadCom
     const image = images.find(img => img.id === id);
     
     if (image?.existingImageId) {
-      // Delete from database and storage
+      // Call backend endpoint for secure deletion
       try {
-        const { error: deleteError } = await supabase
-          .from('vehicle_images')
-          .delete()
-          .eq('id', image.existingImageId);
+        const { data: { session } } = await supabase.auth.getSession();
+        
+        if (!session) {
+          toast({
+            title: "Authentication required",
+            description: "Please sign in to delete photos",
+            variant: "destructive",
+          });
+          return;
+        }
 
-        if (deleteError) throw deleteError;
+        const response = await supabase.functions.invoke('supabase-functions-delete-car-photo', {
+          body: { photo_id: image.existingImageId },
+        });
 
-        if (image.existingPath) {
-          await supabase.storage
-            .from('vehicle-images')
-            .remove([image.existingPath]);
+        if (response.error) {
+          throw new Error(response.error.message || 'Failed to delete photo');
         }
 
         toast({

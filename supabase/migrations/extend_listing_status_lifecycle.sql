@@ -18,10 +18,10 @@ CREATE POLICY "Users can view their own listings"
   USING (auth.uid() = user_id);
 
 -- Public access: Anyone can view active listings (SEO + unauthenticated users)
-CREATE POLICY "Public can view active listings"
+CREATE POLICY "Public can view published listings"
   ON listings FOR SELECT
   TO public
-  USING (status = 'active');
+  USING (status = 'published');
 
 -- Users can insert their own listings
 CREATE POLICY "Users can insert their own listings"

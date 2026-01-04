@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       listings: {
         Row: {
+          condition: string
           created_at: string | null
           description: string | null
           drivetrain: string | null
@@ -36,6 +37,7 @@ export type Database = {
           year: string | null
         }
         Insert: {
+          condition?: string
           created_at?: string | null
           description?: string | null
           drivetrain?: string | null
@@ -56,6 +58,7 @@ export type Database = {
           year?: string | null
         }
         Update: {
+          condition?: string
           created_at?: string | null
           description?: string | null
           drivetrain?: string | null
