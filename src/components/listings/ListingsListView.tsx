@@ -1,4 +1,4 @@
-import { Database } from "@/types/supabase";
+import { VehicleView } from "@/types/vehicle-view";
 import { MapPin, Heart, Share2, Gauge, Fuel, Settings } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { getVehicleTags } from "@/lib/vehicle-tags";
@@ -7,10 +7,8 @@ import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
-type Listing = Database["public"]["Tables"]["listings"]["Row"];
-
 interface ListingsListViewProps {
-  vehicles: Listing[];
+  vehicles: VehicleView[];
   userCoordinates?: { lat: number; lon: number } | null;
 }
 

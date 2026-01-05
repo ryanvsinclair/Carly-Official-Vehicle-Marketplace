@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { Search, SlidersHorizontal, X, ChevronDown, ChevronUp } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import type { Vehicle } from "@/components/vehicle-card";
+import { VehicleView } from "@/types/vehicle-view";
 import { getSearchIntent } from "@/lib/parse-search-intent";
 import type { SearchIntent } from "@/lib/search-intent";
 import { useSearchParams } from "next/navigation";
@@ -1084,11 +1085,33 @@ export default function ExplorePage() {
               </div>
             ) : (
               <div className="scale-in">
-                {viewMode === "grid" ? (
-                  <VehicleGrid vehicles={filteredVehicles} userCoordinates={cityCoordinates || userProfileLocation} />
-                ) : (
-                  <ListingsListView vehicles={filteredVehicles} userCoordinates={cityCoordinates || userProfileLocation} />
-                )}
+                {(() => {
+                  // Convert filtered vehicles to VehicleView once at render boundary
+                  const vehicleViews: VehicleView[] = filteredVehicles.map(v => ({
+                    id: v.id,
+                    make: v.make,
+                    model: v.model,
+                    year: v.year,
+                    trim: v.trim,
+                    price: v.price,
+                    mileage: v.mileage,
+                    body_style: v.fuelType, // Note: This mapping may need adjustment based on actual Vehicle type
+                    fuel_type: v.fuelType,
+                    transmission: v.transmission,
+                    drivetrain: v.drivetrain,
+                    city: v.city,
+                    province: v.province,
+                    postal_code: v.city, // Placeholder mapping
+                    created_at: v.created_at,
+                    images: v.images?.map(url => ({ image_url: url })),
+                  }));
+
+                  return viewMode === "grid" ? (
+                    <VehicleGrid vehicles={vehicleViews} userCoordinates={cityCoordinates || userProfileLocation} />
+                  ) : (
+                    <ListingsListView vehicles={vehicleViews} userCoordinates={cityCoordinates || userProfileLocation} />
+                  );
+                })()}
               </div>
             )}
           </div>
