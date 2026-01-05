@@ -14,13 +14,116 @@ export type Database = {
   }
   public: {
     Tables: {
+      dealer_hours: {
+        Row: {
+          closes_at: string | null
+          created_at: string | null
+          day_of_week: number
+          dealer_id: string
+          id: string
+          is_closed: boolean | null
+          opens_at: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          closes_at?: string | null
+          created_at?: string | null
+          day_of_week: number
+          dealer_id: string
+          id?: string
+          is_closed?: boolean | null
+          opens_at?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          closes_at?: string | null
+          created_at?: string | null
+          day_of_week?: number
+          dealer_id?: string
+          id?: string
+          is_closed?: boolean | null
+          opens_at?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dealer_hours_dealer_id_fkey"
+            columns: ["dealer_id"]
+            isOneToOne: false
+            referencedRelation: "dealers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dealers: {
+        Row: {
+          city: string | null
+          country: string | null
+          created_at: string | null
+          dealer_type: string
+          id: string
+          latitude: number | null
+          longitude: number | null
+          name: string
+          phone: string | null
+          postal_code: string | null
+          province: string | null
+          rating: number | null
+          street: string | null
+          street_number: string | null
+          street_type: string | null
+          updated_at: string | null
+          verified: boolean | null
+        }
+        Insert: {
+          city?: string | null
+          country?: string | null
+          created_at?: string | null
+          dealer_type: string
+          id?: string
+          latitude?: number | null
+          longitude?: number | null
+          name: string
+          phone?: string | null
+          postal_code?: string | null
+          province?: string | null
+          rating?: number | null
+          street?: string | null
+          street_number?: string | null
+          street_type?: string | null
+          updated_at?: string | null
+          verified?: boolean | null
+        }
+        Update: {
+          city?: string | null
+          country?: string | null
+          created_at?: string | null
+          dealer_type?: string
+          id?: string
+          latitude?: number | null
+          longitude?: number | null
+          name?: string
+          phone?: string | null
+          postal_code?: string | null
+          province?: string | null
+          rating?: number | null
+          street?: string | null
+          street_number?: string | null
+          street_type?: string | null
+          updated_at?: string | null
+          verified?: boolean | null
+        }
+        Relationships: []
+      }
       listings: {
         Row: {
+          body_type: string | null
           city: string | null
           color: string
           condition: string
           country: string | null
           created_at: string | null
+          dealer_id: string | null
           description: string | null
           drivetrain: string
           drivetrain_description: string | null
