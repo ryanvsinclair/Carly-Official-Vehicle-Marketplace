@@ -1,0 +1,1 @@
+ALTER TABLE listings ADD COLUMN color TEXT NOT NULL DEFAULT 'black';

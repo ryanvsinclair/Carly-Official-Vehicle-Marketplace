@@ -3,7 +3,8 @@
 import { useState, useEffect } from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { supabase } from "@/lib/supabase";
-import { Mail, Lock, User } from "lucide-react";
+import { Mail, Lock, User, MapPin } from "lucide-react";
+import { autocompletePostalCodes, lookupPostalCode } from "@/lib/postal-codes";
 import { useTheme } from "next-themes";
 import { cn } from "@/lib/utils";
 
@@ -23,6 +24,11 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [postalCode, setPostalCode] = useState("");
+  const [postalSuggestions, setPostalSuggestions] = useState<any[]>([]);
+  const [cityOptions, setCityOptions] = useState<any[]>([]);
+  const [selectedCity, setSelectedCity] = useState("");
+  const [locationData, setLocationData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
@@ -54,7 +60,10 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
         if (password !== confirmPassword) {
           throw new Error("Passwords do not match");
         }
-        const { error } = await supabase.auth.signUp({
+        if (!locationData) {
+          throw new Error("Please enter a valid postal code and select a city");
+        }
+        const { data: authData, error: authError } = await supabase.auth.signUp({
           email,
           password,
           options: {
@@ -64,7 +73,24 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
             },
           },
         });
-        if (error) throw error;
+        if (authError) throw authError;
+
+        if (authData.user) {
+          const { error: profileError } = await supabase
+            .from("profiles")
+            .update({
+              postal_code: locationData.postal_code,
+              city: locationData.city,
+              province: locationData.province,
+              country: locationData.country,
+              latitude: locationData.latitude,
+              longitude: locationData.longitude,
+            })
+            .eq("id", authData.user.id);
+
+          if (profileError) throw profileError;
+        }
+
         alert("Account created! Please log in with your new credentials.");
         setIsSignUp(false);
         setPassword("");
@@ -163,6 +189,100 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
                   className="w-full px-4 py-3 rounded-xl bg-secondary/50 border border-border/50 outline-none focus:ring-2 focus:ring-primary/50 transition-all duration-200 focus:scale-[1.02]"
                   required
                 />
+              </div>
+            )}
+
+            {isSignUp && !isForgotEmail && (
+              <div className="relative">
+                <label className="flex items-center gap-2 text-sm font-medium mb-2">
+                  <MapPin className="w-4 h-4" />
+                  Postal Code
+                </label>
+                <input
+                  type="text"
+                  value={postalCode}
+                  onChange={async (e) => {
+                    const value = e.target.value.toUpperCase();
+                    setPostalCode(value);
+                    setLocationData(null);
+                    setSelectedCity("");
+                    setCityOptions([]);
+                    if (value.length >= 3) {
+                      const results = await autocompletePostalCodes(value);
+                      setPostalSuggestions(results);
+                    } else {
+                      setPostalSuggestions([]);
+                    }
+                  }}
+                  className="w-full px-4 py-3 rounded-xl bg-secondary/50 border border-border/50 outline-none focus:ring-2 focus:ring-primary/50 transition-all duration-200 focus:scale-[1.02]"
+                  placeholder="e.g., M5H 2N2"
+                  required
+                />
+                {postalSuggestions.length > 0 && !locationData && cityOptions.length === 0 && (
+                  <div className="absolute z-50 w-full mt-1 bg-card border border-border rounded-xl shadow-lg max-h-48 overflow-y-auto">
+                    {postalSuggestions.map((suggestion, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onMouseDown={async (e) => {
+                          e.preventDefault();
+                          setPostalCode(suggestion.postal_code);
+                          const matches = await lookupPostalCode(suggestion.postal_code);
+                          if (matches.length === 1) {
+                            setLocationData(matches[0]);
+                            setSelectedCity(matches[0].city);
+                            setPostalSuggestions([]);
+                            setCityOptions([]);
+                          } else if (matches.length > 1) {
+                            setCityOptions(matches);
+                            setPostalSuggestions([]);
+                            setSelectedCity("");
+                          }
+                        }}
+                        className="w-full px-4 py-2 text-left hover:bg-secondary/50 transition-colors cursor-pointer"
+                      >
+                        {suggestion.postal_code} - {suggestion.city}, {suggestion.province}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {isSignUp && !isForgotEmail && cityOptions.length > 1 && !locationData && (
+              <div>
+                <label className="flex items-center gap-2 text-sm font-medium mb-2">
+                  Select City
+                </label>
+                <select
+                  value={selectedCity}
+                  onChange={(e) => {
+                    const city = e.target.value;
+                    setSelectedCity(city);
+                    const match = cityOptions.find(s => s.city === city);
+                    if (match) {
+                      setLocationData(match);
+                      setCityOptions([]);
+                    }
+                  }}
+                  className="w-full px-4 py-3 rounded-xl bg-secondary/50 border border-border/50 outline-none focus:ring-2 focus:ring-primary/50"
+                  required
+                >
+                  <option value="">Choose city...</option>
+                  {cityOptions.map((s, idx) => (
+                    <option key={idx} value={s.city}>
+                      {s.city}, {s.province}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {isSignUp && !isForgotEmail && locationData && (
+              <div className="bg-secondary/30 rounded-xl p-4 border border-border/50">
+                <p className="text-sm text-muted-foreground">
+                  <span className="font-medium text-foreground">{locationData.city}</span>, {locationData.province}, {locationData.country}
+                </p>
               </div>
             )}
 

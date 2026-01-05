@@ -4,24 +4,56 @@ import { Button } from "@/components/ui/button";
 import { Search } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { getSearchIntent } from "@/lib/parse-search-intent";
 
 export function HeroSection() {
   const { theme } = useTheme();
   const [mounted, setMounted] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const router = useRouter();
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  const handleSearch = () => {
+    if (!searchQuery.trim()) {
+      router.push("/explore");
+      return;
+    }
+
+    // Parse search intent and encode it in URL params
+    const intent = getSearchIntent(searchQuery);
+    const params = new URLSearchParams();
+    
+    if (intent.year) params.set("year", intent.year.toString());
+    if (intent.drivetrain) params.set("drivetrain", intent.drivetrain.join(","));
+    if (intent.transmission) params.set("transmission", intent.transmission.join(","));
+    if (intent.fuelType) params.set("fuelType", intent.fuelType.join(","));
+    if (intent.bodyType) params.set("bodyType", intent.bodyType);
+    if (intent.maxPrice) params.set("maxPrice", intent.maxPrice.toString());
+    if (intent.maxMileage) params.set("maxMileage", intent.maxMileage.toString());
+    if (intent.freeText) params.set("q", intent.freeText);
+    
+    router.push(`/explore?${params.toString()}`);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter") {
+      handleSearch();
+    }
+  };
 
   if (!mounted) {
     return null;
   }
 
   return (
-    <section className="relative min-h-[90vh] flex items-center justify-center overflow-hidden">
+    <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
       {/* Gradient Background with Mesh */}
       <div className="absolute inset-0 -z-10">
-        <div className="absolute inset-0 bg-gradient-to-br from-[#1916F4]/20 via-violet-600/20 to-purple-500/20 dark:from-[#1916F4]/30 dark:via-violet-600/30 dark:to-purple-500/30" />
+        <div className="absolute inset-0 bg-gradient-to-br from-[#1916F4]/5 via-violet-600/5 to-purple-500/5 dark:from-[#1916F4]/8 dark:via-violet-600/8 dark:to-purple-500/8" />
         
         {/* Animated Gradient Orbs */}
         <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-[#1916F4]/30 rounded-full blur-[120px] animate-pulse" 
@@ -40,7 +72,7 @@ export function HeroSection() {
         <h1 className="text-5xl md:text-6xl lg:text-7xl font-light tracking-tight leading-[1.1] bg-gradient-to-r from-blue-500 to-purple-500 bg-clip-text text-transparent dark:drop-shadow-[0_0_12px_rgba(139,92,246,0.35)] mb-6">
           Drive Your Dreams
         </h1>
-        <p className="text-xl md:text-2xl text-muted-foreground mb-12 max-w-3xl mx-auto">
+        <p className="text-xl md:text-2xl text-stone-50 mb-12 max-w-3xl mx-auto">
           Discover premium vehicles curated for discerning buyers. A cinematic
           marketplace experience like no other.
         </p>
@@ -56,11 +88,15 @@ export function HeroSection() {
               <Search className="w-5 h-5 text-muted-foreground transition-colors duration-200" />
               <input
                 type="text"
-                placeholder="Search make, model, or year..."
-                className="flex-1 bg-transparent border-none outline-none text-foreground placeholder:text-muted-foreground transition-all duration-200 focus:scale-105"
+                placeholder="Try 'awd suv under 50k' or '2023 Silverado'..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={handleKeyDown}
+                className="flex-1 bg-transparent border-none outline-none text-stone-50 placeholder:text-stone-300 transition-all duration-200 focus:scale-105"
               />
             </div>
             <button
+              onClick={handleSearch}
               className="relative px-6 py-3 text-xs font-medium rounded-full bg-zinc-200 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 hover:scale-105 active:scale-95 transition-all duration-200"
             >
               <span className="relative z-10">Search</span>

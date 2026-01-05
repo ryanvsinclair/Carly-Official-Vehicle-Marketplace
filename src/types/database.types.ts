@@ -16,19 +16,29 @@ export type Database = {
     Tables: {
       listings: {
         Row: {
+          body_type: string | null
+          city: string | null
+          color: string
           condition: string
+          country: string | null
           created_at: string | null
           description: string | null
-          drivetrain: string | null
+          drivetrain: string
+          drivetrain_description: string | null
           fuel_type: string
           id: string
+          latitude: number | null
+          longitude: number | null
           make: string | null
           mileage: number | null
           model: string | null
+          postal_code: string | null
           price: number | null
+          province: string | null
           status: string | null
           title: string
-          transmission: string | null
+          transmission: string
+          transmission_description: string | null
           trim: string | null
           updated_at: string | null
           user_id: string | null
@@ -37,19 +47,29 @@ export type Database = {
           year: string | null
         }
         Insert: {
+          body_type?: string | null
+          city?: string | null
+          color?: string
           condition?: string
+          country?: string | null
           created_at?: string | null
           description?: string | null
-          drivetrain?: string | null
+          drivetrain: string
+          drivetrain_description?: string | null
           fuel_type?: string
           id?: string
+          latitude?: number | null
+          longitude?: number | null
           make?: string | null
           mileage?: number | null
           model?: string | null
+          postal_code?: string | null
           price?: number | null
+          province?: string | null
           status?: string | null
           title: string
-          transmission?: string | null
+          transmission: string
+          transmission_description?: string | null
           trim?: string | null
           updated_at?: string | null
           user_id?: string | null
@@ -58,19 +78,29 @@ export type Database = {
           year?: string | null
         }
         Update: {
+          body_type?: string | null
+          city?: string | null
+          color?: string
           condition?: string
+          country?: string | null
           created_at?: string | null
           description?: string | null
-          drivetrain?: string | null
+          drivetrain?: string
+          drivetrain_description?: string | null
           fuel_type?: string
           id?: string
+          latitude?: number | null
+          longitude?: number | null
           make?: string | null
           mileage?: number | null
           model?: string | null
+          postal_code?: string | null
           price?: number | null
+          province?: string | null
           status?: string | null
           title?: string
-          transmission?: string | null
+          transmission?: string
+          transmission_description?: string | null
           trim?: string | null
           updated_at?: string | null
           user_id?: string | null
@@ -82,26 +112,44 @@ export type Database = {
       }
       profiles: {
         Row: {
+          city: string | null
+          country: string | null
           created_at: string | null
           id: string
+          latitude: number | null
+          longitude: number | null
           name: string | null
           phone: string | null
+          postal_code: string | null
+          province: string | null
           seller_type: string
           updated_at: string | null
         }
         Insert: {
+          city?: string | null
+          country?: string | null
           created_at?: string | null
           id: string
+          latitude?: number | null
+          longitude?: number | null
           name?: string | null
           phone?: string | null
+          postal_code?: string | null
+          province?: string | null
           seller_type?: string
           updated_at?: string | null
         }
         Update: {
+          city?: string | null
+          country?: string | null
           created_at?: string | null
           id?: string
+          latitude?: number | null
+          longitude?: number | null
           name?: string | null
           phone?: string | null
+          postal_code?: string | null
+          province?: string | null
           seller_type?: string
           updated_at?: string | null
         }

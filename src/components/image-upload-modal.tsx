@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { X, Upload, GripVertical, Loader2 } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import { supabase } from '@/lib/supabase';
+import { trimWhiteBorders } from '@/lib/trim-white-borders';
 import {
   DndContext,
   closestCenter,
@@ -164,7 +165,19 @@ export default function ImageUploadModal({ open, onClose, listingId, onUploadCom
   const processImageFiles = useCallback(async (files: File[]) => {
     const validFiles = files.filter(validateImage);
     
-    const newImages: ImageFile[] = validFiles.map(file => ({
+    // Trim white borders from all images
+    const processedFiles = await Promise.all(
+      validFiles.map(async (file) => {
+        try {
+          return await trimWhiteBorders(file);
+        } catch (error) {
+          console.warn('Failed to trim borders for', file.name, error);
+          return file; // Return original if trimming fails
+        }
+      })
+    );
+    
+    const newImages: ImageFile[] = processedFiles.map(file => ({
       id: `${Date.now()}-${Math.random()}`,
       file,
       preview: URL.createObjectURL(file),
@@ -390,7 +403,7 @@ export default function ImageUploadModal({ open, onClose, listingId, onUploadCom
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto bg-gradient-to-br from-zinc-950 via-zinc-900 to-zinc-950 border-zinc-800">
         <DialogHeader>
-          <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-indigo-400 via-violet-400 to-purple-400 bg-clip-text text-transparent">
+          <DialogTitle className="text-2xl font-light bg-gradient-to-r from-blue-500 to-purple-500 bg-clip-text text-transparent">
             Manage Vehicle Images
           </DialogTitle>
         </DialogHeader>

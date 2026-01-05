@@ -3,7 +3,7 @@ import { Github, Twitter, Linkedin } from "lucide-react";
 
 export function Footer() {
   return (
-    <footer className="border-t border-border/50 mt-32">
+    <footer className="mt-32">
       <div className="max-w-7xl mx-auto px-8 py-12">
         <div className="flex items-center justify-between">
           {/* Brand */}
@@ -64,7 +64,7 @@ export function Footer() {
         </div>
 
         <div className="mt-8 text-center text-xs text-muted-foreground">
-          © {new Date().getFullYear()} Carly. All rights reserved.
+          © 2026 Vynance Technologies Inc. All rights reserved.
         </div>
       </div>
     </footer>

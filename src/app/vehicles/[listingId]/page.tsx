@@ -1,314 +1,581 @@
-import { notFound } from 'next/navigation';
-import { Metadata } from 'next';
-import { createClient } from '@supabase/supabase-js';
-import { Database } from '@/types/database.types';
+'use client';
+
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { MessageSquare, Calendar, MapPin, Gauge, Fuel, Settings, Palette } from 'lucide-react';
-import { VehicleImageGallery } from '@/components/vehicle-image-gallery';
+import { Separator } from '@/components/ui/separator';
+import { MessageSquare, Calendar, MapPin, Gauge, Fuel, Settings, ArrowLeft, Heart, Share2, CheckCircle2, Car, Shield, User, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Navigation } from '@/components/navigation';
+import { Footer } from '@/components/footer';
+import { useEffect, useState } from 'react';
+import { supabase } from '@/lib/supabase';
+import { Database } from '@/types/database.types';
+import { getVehicleTags } from '@/lib/vehicle-tags';
+import { cn } from '@/lib/utils';
+import { useRouter } from 'next/navigation';
+import ImageGalleryModal from '@/components/image-gallery-modal';
 
-const supabase = createClient<Database>(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
+type Listing = Database['public']['Tables']['listings']['Row'];
+type Dealer = Database['public']['Tables']['dealers']['Row'];
 
-interface VehiclePageProps {
+interface VehicleDetailsPageProps {
   params: {
     listingId: string;
   };
 }
 
-async function getVehicleListing(listingId: string) {
-  const { data, error } = await supabase
-    .from('listings')
-    .select('*')
-    .eq('id', listingId)
-    .eq('status', 'published')
-    .single();
+export default function VehicleDetailsPage({ params }: VehicleDetailsPageProps) {
+  const router = useRouter();
+  const [listing, setListing] = useState<Listing | null>(null);
+  const [dealer, setDealer] = useState<Dealer | null>(null);
+  const [images, setImages] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [savingState, setSavingState] = useState(false);
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
-  if (error || !data) {
-    return null;
+  useEffect(() => {
+    async function fetchListingDetails() {
+      try {
+        const { data, error } = await supabase
+          .from('listings')
+          .select('*')
+          .eq('id', params.listingId)
+          .single();
+
+        if (error) throw error;
+        setListing(data);
+
+        // Fetch dealer info if seller_type is dealer
+        if (data.seller_type === 'dealer' && data.dealer_id) {
+          const { data: dealerData } = await supabase
+            .from('dealers')
+            .select('*')
+            .eq('id', data.dealer_id)
+            .single();
+          
+          if (dealerData) setDealer(dealerData);
+        }
+
+        // Fetch images
+        const { data: imageFiles } = await supabase.storage
+          .from('vehicle-images')
+          .list(`listings/${params.listingId}/`, {
+            limit: 100,
+            offset: 0,
+          });
+
+        if (imageFiles) {
+          const imageUrls = imageFiles.map((file) => {
+            const { data: urlData } = supabase.storage
+              .from('vehicle-images')
+              .getPublicUrl(`listings/${params.listingId}/${file.name}`);
+            return urlData.publicUrl;
+          });
+          setImages(imageUrls);
+        }
+
+        // Check if vehicle is saved by current user
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          const { data: savedVehicle } = await supabase
+            .from('saved_vehicles')
+            .select('id')
+            .eq('user_id', user.id)
+            .eq('listing_id', params.listingId)
+            .single();
+          
+          setSaved(!!savedVehicle);
+        }
+      } catch (error) {
+        console.error('Error fetching listing:', error);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchListingDetails();
+  }, [params.listingId]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <p>Loading...</p>
+      </div>
+    );
   }
 
-  const { data: images } = await supabase.storage
-    .from('vehicle-images')
-    .list(`listings/${listingId}/`, {
-      limit: 100,
-      offset: 0,
-    });
+  if (!listing) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <p>Listing not found</p>
+      </div>
+    );
+  }
 
-  const imageUrls = (images || []).map((file) => {
-    const { data: urlData } = supabase.storage
-      .from('vehicle-images')
-      .getPublicUrl(`listings/${listingId}/${file.name}`);
-    return urlData.publicUrl;
-  });
+  const vehicleTitle = listing.title || `${listing.year} ${listing.make} ${listing.model}`;
 
-  return { 
-    listing: data, 
-    images: imageUrls,
-    // Don't block page render on image load
-    revalidate: 300 // 5 minutes
+  const nextImage = () => {
+    setCurrentImageIndex((prev) => (prev + 1) % images.length);
   };
-}
 
-export async function generateMetadata({ params }: VehiclePageProps): Promise<Metadata> {
-  const result = await getVehicleListing(params.listingId);
-
-  if (!result) {
-    return {
-      title: 'Vehicle Not Found',
-    };
-  }
-
-  const { listing, images } = result;
-  
-  // Construct SEO-optimized title: {year} {make} {model} {trim} for Sale | Carly
-  const vehicleName = [listing.year, listing.make, listing.model, listing.trim]
-    .filter(Boolean)
-    .join(' ');
-  const title = `${vehicleName} for Sale | Carly`;
-  
-  // Construct natural, keyword-rich description (140-160 chars)
-  const fuelTypeFormatted = listing.fuel_type 
-    ? listing.fuel_type.charAt(0).toUpperCase() + listing.fuel_type.slice(1) 
-    : 'gas';
-  const transmissionFormatted = listing.transmission_description || 
-    (listing.transmission 
-      ? listing.transmission.charAt(0).toUpperCase() + listing.transmission.slice(1) 
-      : 'Automatic');
-  const drivetrainFormatted = listing.drivetrain_description || 
-    (listing.drivetrain ? listing.drivetrain.toUpperCase() : '');
-  
-  const description = `Explore this ${listing.year} ${listing.make} ${listing.model}${listing.trim ? ' ' + listing.trim : ''} with ${listing.mileage?.toLocaleString() || '0'} km, ${transmissionFormatted}, ${fuelTypeFormatted} engine, and ${drivetrainFormatted}. View photos, specs, and contact seller on Carly.`;
-  
-  const ogImage = images[0] || '/placeholder-vehicle.jpg';
-  const canonicalUrl = `https://carly.ca/vehicles/${params.listingId}`;
-
-  return {
-    title,
-    description: description.substring(0, 160),
-    alternates: {
-      canonical: canonicalUrl,
-    },
-    openGraph: {
-      title,
-      description: description.substring(0, 160),
-      images: [ogImage],
-      type: 'website',
-      url: canonicalUrl,
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title,
-      description: description.substring(0, 160),
-      images: [ogImage],
-    },
+  const prevImage = () => {
+    setCurrentImageIndex((prev) => (prev - 1 + images.length) % images.length);
   };
-}
 
-export default async function VehicleDetailsPage({ params }: VehiclePageProps) {
-  const result = await getVehicleListing(params.listingId);
+  const handleSave = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    if (savingState) return;
 
-  if (!result) {
-    notFound();
-  }
+    // Check if user is logged in
+    const { data: { user } } = await supabase.auth.getUser();
+    
+    if (!user) {
+      // Could show a login modal here
+      alert("Please sign in to save vehicles");
+      return;
+    }
 
-  const { listing, images } = result;
-  const vehicleTitle = `${listing.year || ''} ${listing.make || ''} ${listing.model || ''}${listing.trim ? ` ${listing.trim}` : ''}`.trim();
+    setSavingState(true);
 
-  // Map fuel_type to Schema.org format
-  const schemaFuelType = listing.fuel_type === 'electric' ? 'Electric' : 
-                        listing.fuel_type === 'hybrid' ? 'Hybrid' : 
-                        'Gasoline';
-  
-  // Map drivetrain to Schema.org driveWheelConfiguration
-  const schemaDriveConfig = listing.drivetrain === '4wd' ? 'FourWheelDrive' :
-                           listing.drivetrain === 'awd' ? 'AllWheelDrive' :
-                           listing.drivetrain === 'fwd' ? 'FrontWheelDrive' :
-                           listing.drivetrain === 'rwd' ? 'RearWheelDrive' : 
-                           'FrontWheelDrive';
-  
-  // Generate JSON-LD structured data
-  const structuredData = {
-    "@context": "https://schema.org",
-    "@type": "Vehicle",
-    "name": vehicleTitle,
-    "brand": {
-      "@type": "Brand",
-      "name": listing.make
-    },
-    "model": listing.model,
-    "vehicleModelDate": listing.year,
-    "vehicleTransmission": listing.transmission_description || listing.transmission,
-    "fuelType": schemaFuelType,
-    "driveWheelConfiguration": schemaDriveConfig,
-    "mileageFromOdometer": {
-      "@type": "QuantitativeValue",
-      "value": listing.mileage,
-      "unitCode": "KMT"
-    },
-    "offers": {
-      "@type": "Offer",
-      "price": listing.price,
-      "priceCurrency": "CAD",
-      "availability": "https://schema.org/InStock"
-    },
-    "image": images
+    try {
+      if (saved) {
+        // Remove from saved vehicles
+        const { error } = await supabase
+          .from("saved_vehicles")
+          .delete()
+          .eq("user_id", user.id)
+          .eq("listing_id", params.listingId);
+
+        if (error) throw error;
+
+        setSaved(false);
+      } else {
+        // Add to saved vehicles
+        const { error } = await supabase
+          .from("saved_vehicles")
+          .insert({
+            user_id: user.id,
+            listing_id: params.listingId,
+          });
+
+        if (error) throw error;
+
+        setSaved(true);
+      }
+    } catch (error) {
+      console.error("Error saving vehicle:", error);
+      alert("Failed to save vehicle");
+    } finally {
+      setSavingState(false);
+    }
   };
 
   return (
-    <>
-      {/* JSON-LD Structured Data */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
-      />
+    <div className="min-h-screen flex flex-col">
+      <Navigation />
       
-      <main className="min-h-screen bg-stone-50 dark:bg-[#0A0A0F]">
-        {/* Hero Image Gallery - Full Visual Focus */}
-        <div className="w-full">
-          <VehicleImageGallery images={images} vehicleTitle={vehicleTitle} />
-        </div>
-
-        {/* Content Container */}
-        <div className="mx-auto max-w-7xl px-6 lg:px-12">
-          {/* Title & Price Section */}
-          <div className="py-16 lg:py-20 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-8">
-            <div className="flex-1">
-              <h1 className="text-5xl lg:text-6xl font-bold tracking-tight bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-500 bg-clip-text text-transparent leading-tight">
-                {vehicleTitle}
-              </h1>
-              {listing.verification_status && (
-                <div className="mt-4">
-                  <Badge variant="outline" className="text-xs uppercase tracking-wider">
-                    {listing.verification_status}
-                  </Badge>
-                </div>
-              )}
+      <main className="flex-1 relative">
+          {/* Hero Image */}
+          <div 
+            className="relative w-full aspect-[21/9] overflow-hidden cursor-pointer premium-image-frame"
+            onClick={() => setGalleryOpen(true)}
+          >
+            {/* Blurred background layer */}
+            <img 
+              src={images[currentImageIndex]} 
+              className="absolute inset-0 w-full h-full object-cover blur-xl scale-110 opacity-40"
+              aria-hidden="true"
+            />
+            
+            {/* Foreground image - full fidelity */}
+            <img 
+              src={images[currentImageIndex]} 
+              alt={vehicleTitle}
+              className="relative z-10 w-full h-full object-contain"
+            />
+            
+            {/* Navigation Buttons */}
+            {images.length > 1 && (
+              <>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="absolute left-4 top-1/2 -translate-y-1/2 z-20 rounded-full bg-white/80 dark:bg-zinc-900/80 backdrop-blur-sm border-white/60 dark:border-zinc-700/60 hover:bg-white dark:hover:bg-zinc-800"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    prevImage();
+                  }}
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 z-20 rounded-full bg-white/80 dark:bg-zinc-900/80 backdrop-blur-sm border-white/60 dark:border-zinc-700/60 hover:bg-white dark:hover:bg-zinc-800"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    nextImage();
+                  }}
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </Button>
+              </>
+            )}
+            
+            {/* Border Overlay - Only on Image */}
+            <div className="absolute inset-0 pointer-events-none z-10">
+              {/* Top Border - Thick */}
+              <div className="absolute top-0 left-0 right-0 h-20 bg-white/75 dark:bg-zinc-900/75" />
+              
+              {/* Left Border - Medium thickness */}
+              <div className="absolute top-20 left-0 bottom-0 w-2 bg-gradient-to-b from-white/75 to-white dark:from-zinc-900/75 dark:to-zinc-900" />
+              
+              {/* Right Border - Medium thickness */}
+              <div className="absolute top-20 right-0 bottom-0 w-2 bg-gradient-to-b from-white/75 to-white dark:from-zinc-900/75 dark:to-zinc-900" />
             </div>
-
-            <div className="lg:text-right">
-              <p className="text-sm text-zinc-400 dark:text-zinc-500 uppercase tracking-widest mb-2">
-                Price
-              </p>
-              <p className="text-5xl lg:text-6xl font-bold bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-500 bg-clip-text text-transparent">
-                ${listing.price?.toLocaleString() || 'N/A'}
-              </p>
-            </div>
-          </div>
-
-          {/* Key Facts - Quick Overview */}
-          <div className="pb-16 lg:pb-20 border-b border-zinc-200 dark:border-zinc-800/50">
-            <div className="flex flex-wrap gap-8 lg:gap-12 text-zinc-600 dark:text-zinc-400">
-              <div className="flex items-center gap-3">
-                <Gauge className="h-5 w-5 text-zinc-400 dark:text-zinc-600" />
-                <span className="text-lg">{listing.mileage?.toLocaleString() || 'N/A'} km</span>
-              </div>
-              {listing.transmission && (
-                <div className="flex items-center gap-3">
-                  <Settings className="h-5 w-5 text-zinc-400 dark:text-zinc-600" />
-                  <span className="text-lg">
-                    {listing.transmission_description || 
-                     (listing.transmission.charAt(0).toUpperCase() + listing.transmission.slice(1))}
-                  </span>
-                </div>
-              )}
-              {listing.fuel_type && (
-                <div className="flex items-center gap-3">
-                  <Fuel className="h-5 w-5 text-zinc-400 dark:text-zinc-600" />
-                  <span className="text-lg">{listing.fuel_type}</span>
-                </div>
-              )}
-              {listing.drivetrain && (
-                <div className="flex items-center gap-3">
-                  <Palette className="h-5 w-5 text-zinc-400 dark:text-zinc-600" />
-                  <span className="text-lg">
-                    {listing.drivetrain_description || listing.drivetrain.toUpperCase()}
-                  </span>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Description */}
-          {listing.description && (
-            <div className="py-16 lg:py-20 border-b border-zinc-200 dark:border-zinc-800/50">
-              <div className="max-w-3xl">
-                <h2 className="text-2xl font-semibold mb-6 text-zinc-900 dark:text-zinc-100 tracking-tight">
-                  About this vehicle
-                </h2>
-                <p className="text-lg text-zinc-600 dark:text-zinc-400 leading-relaxed whitespace-pre-wrap">
-                  {listing.description}
-                </p>
-              </div>
-            </div>
-          )}
-
-          {/* Technical Specifications */}
-          <div className="py-16 lg:py-20 border-b border-zinc-200 dark:border-zinc-800/50">
-            <div className="max-w-3xl">
-              <h2 className="text-2xl font-semibold mb-12 text-zinc-900 dark:text-zinc-100 tracking-tight">
-                Technical Specifications
-              </h2>
-              <div className="space-y-6">
-                <div className="flex items-baseline justify-between py-3">
-                  <span className="text-sm text-zinc-500 dark:text-zinc-500 uppercase tracking-wider">Year</span>
-                  <span className="text-lg text-zinc-900 dark:text-zinc-100 font-medium">{listing.year || 'N/A'}</span>
-                </div>
-                <div className="flex items-baseline justify-between py-3">
-                  <span className="text-sm text-zinc-500 dark:text-zinc-500 uppercase tracking-wider">Make</span>
-                  <span className="text-lg text-zinc-900 dark:text-zinc-100 font-medium">{listing.make || 'N/A'}</span>
-                </div>
-                <div className="flex items-baseline justify-between py-3">
-                  <span className="text-sm text-zinc-500 dark:text-zinc-500 uppercase tracking-wider">Model</span>
-                  <span className="text-lg text-zinc-900 dark:text-zinc-100 font-medium">{listing.model || 'N/A'}</span>
-                </div>
-                <div className="flex items-baseline justify-between py-3">
-                  <span className="text-sm text-zinc-500 dark:text-zinc-500 uppercase tracking-wider">Trim</span>
-                  <span className="text-lg text-zinc-900 dark:text-zinc-100 font-medium">{listing.trim || 'N/A'}</span>
-                </div>
-                <div className="flex items-baseline justify-between py-3">
-                  <span className="text-sm text-zinc-500 dark:text-zinc-500 uppercase tracking-wider">VIN</span>
-                  <span className="text-base text-zinc-900 dark:text-zinc-100 font-mono">{listing.vin}</span>
-                </div>
-              </div>
+            
+            {/* Image Indicators */}
+            <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2 z-20">
+              {images.map((_, idx) => (
+                <div 
+                  key={idx}
+                  className={cn(
+                    "w-8 h-1 rounded-full transition-all",
+                    idx === currentImageIndex ? "bg-white" : "bg-white/30"
+                  )}
+                />
+              ))}
             </div>
           </div>
 
-          {/* Primary Action Section */}
-          <div className="py-16 lg:py-20">
-            <div className="max-w-2xl mx-auto">
-              <div className="flex flex-col items-center text-center space-y-8">
-                <div>
-                  <h2 className="text-2xl font-semibold mb-3 text-zinc-900 dark:text-zinc-100 tracking-tight">
-                    Interested in this vehicle?
-                  </h2>
-                  <p className="text-zinc-600 dark:text-zinc-400">
-                    Contact the seller to schedule a test drive or ask questions
+          {/* Content Container */}
+          <div className="max-w-7xl mx-auto px-6 lg:px-12 py-8">
+            {/* Back Navigation */}
+            <div className="mb-6">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => router.push('/explore')}
+                className="flex items-center gap-2 hover:bg-transparent hover:text-foreground"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>Back to Explore</span>
+              </Button>
+            </div>
+
+            {/* Main Grid Layout */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              {/* Left Column - Main Content (2/3 width) */}
+              <div className="lg:col-span-2 space-y-8">
+                {/* Header Section */}
+                <div className="space-y-4">
+                  {/* Smart Tags */}
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {getVehicleTags(listing).map((tag) => (
+                      <span
+                        key={tag.id}
+                        className={cn(
+                          "px-3 py-1.5 rounded-full text-xs font-medium transition-colors cursor-help",
+                          tag.category === 'price' && tag.id === 'great-price' && "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400",
+                          tag.category === 'price' && tag.id === 'fair-price' && "bg-blue-500/20 text-blue-600 dark:text-blue-400",
+                          tag.category === 'price' && tag.id === 'above-market' && "bg-orange-500/20 text-orange-600 dark:text-orange-400",
+                          tag.category === 'mileage' && tag.id === 'low-km' && "bg-green-500/20 text-green-600 dark:text-green-400",
+                          tag.category === 'mileage' && tag.id === 'high-km' && "bg-amber-500/20 text-amber-600 dark:text-amber-400",
+                          tag.category === 'freshness' && tag.id === 'new-arrival' && "bg-violet-500/20 text-violet-600 dark:text-violet-400",
+                          tag.category === 'freshness' && tag.id === 'long-listed' && "bg-slate-500/20 text-slate-600 dark:text-slate-400",
+                          tag.category === 'powertrain' && "bg-indigo-500/20 text-indigo-600 dark:text-indigo-400",
+                          tag.category === 'ownership' && "bg-cyan-500/20 text-cyan-600 dark:text-cyan-400"
+                        )}
+                        title={tag.reason}
+                      >
+                        {tag.label}
+                      </span>
+                    ))}
+                  </div>
+
+                  {/* Title with Actions */}
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex-1">
+                      <h1 className="text-3xl md:text-4xl lg:text-5xl font-light tracking-tight bg-gradient-to-r from-blue-500 to-purple-500 bg-clip-text text-transparent mb-4">
+                        {vehicleTitle}
+                      </h1>
+                    </div>
+
+                    {/* Action Buttons */}
+                    <div className="flex items-center gap-2">
+                      <Button 
+                        variant="outline" 
+                        size="icon" 
+                        className="rounded-lg hover:bg-transparent"
+                        onClick={handleSave}
+                        disabled={savingState}
+                      >
+                        <Heart className={cn("w-5 h-5", saved && "fill-current text-red-500")} />
+                      </Button>
+                      <Button variant="outline" size="icon" className="rounded-lg">
+                        <Share2 className="w-5 h-5" />
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* Price */}
+                  <p className="text-4xl md:text-5xl font-light text-foreground">
+                    ${listing.price?.toLocaleString() || 'N/A'}
                   </p>
                 </div>
 
-                <div className="flex flex-col sm:flex-row gap-4 w-full max-w-md">
-                  <Button className="flex-1" size="lg">
-                    <MessageSquare className="mr-2 h-5 w-5" />
-                    Contact Seller
-                  </Button>
-                  <Button variant="outline" className="flex-1" size="lg">
-                    <Calendar className="mr-2 h-5 w-5" />
-                    Schedule Test Drive
-                  </Button>
+                <Separator />
+
+              {/* Overview Section */}
+              <div>
+                <h2 className="text-2xl font-light mb-6 bg-gradient-to-r from-blue-500 to-purple-500 bg-clip-text text-transparent">
+                  Overview
+                </h2>
+                
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                  {/* Mileage */}
+                  <div className="flex items-center gap-3 p-4 rounded-xl bg-muted/50 border border-border">
+                    <Gauge className="w-5 h-5 text-muted-foreground" />
+                    <div>
+                      <p className="text-xs text-muted-foreground">Kilometers</p>
+                      <p className="text-sm font-medium">
+                        {listing.mileage?.toLocaleString() || 'N/A'} km
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Year */}
+                  <div className="flex items-center gap-3 p-4 rounded-xl bg-muted/50 border border-border">
+                    <Calendar className="w-5 h-5 text-muted-foreground" />
+                    <div>
+                      <p className="text-xs text-muted-foreground">Year</p>
+                      <p className="text-sm font-medium">{listing.year || 'N/A'}</p>
+                    </div>
+                  </div>
+
+                  {/* Transmission */}
+                  <div className="flex items-center gap-3 p-4 rounded-xl bg-muted/50 border border-border">
+                    <Settings className="w-5 h-5 text-muted-foreground" />
+                    <div>
+                      <p className="text-xs text-muted-foreground">Transmission</p>
+                      <p className="text-sm font-medium">
+                        {listing.transmission_description || listing.transmission || 'N/A'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Fuel Type */}
+                  <div className="flex items-center gap-3 p-4 rounded-xl bg-muted/50 border border-border">
+                    <Fuel className="w-5 h-5 text-muted-foreground" />
+                    <div>
+                      <p className="text-xs text-muted-foreground">Fuel Type</p>
+                      <p className="text-sm font-medium">{listing.fuel_type || 'N/A'}</p>
+                    </div>
+                  </div>
+
+                  {/* Body Type */}
+                  <div className="flex items-center gap-3 p-4 rounded-xl bg-muted/50 border border-border">
+                    <Car className="w-5 h-5 text-muted-foreground" />
+                    <div>
+                      <p className="text-xs text-muted-foreground">Body Type</p>
+                      <p className="text-sm font-medium capitalize">{listing.body_type || 'N/A'}</p>
+                    </div>
+                  </div>
+
+                  {/* Location */}
+                  <div className="flex items-center gap-3 p-4 rounded-xl bg-muted/50 border border-border">
+                    <MapPin className="w-5 h-5 text-muted-foreground" />
+                    <div>
+                      <p className="text-xs text-muted-foreground">Location</p>
+                      <p className="text-sm font-medium">
+                        {listing.city && listing.province 
+                          ? `${listing.city}, ${listing.province}`
+                          : listing.postal_code || 'Location not specified'}
+                      </p>
+                    </div>
+                  </div>
                 </div>
 
-                <div className="flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-500 pt-4">
-                  <MapPin className="h-4 w-4" />
-                  <span>Contact seller for location details</span>
+                {/* Factory Warranty */}
+                <div className="mt-6 flex items-center gap-2 text-sm px-4 py-3 rounded-lg bg-blue-500/10 border border-blue-500/20">
+                  <CheckCircle2 className="w-4 h-4 text-blue-400" />
+                  <span className="text-blue-400">Factory warranty available</span>
+                  <span className="text-muted-foreground">• Estimated</span>
+                </div>
+              </div>
+
+              <Separator />
+
+              {/* Description */}
+              {listing.description && (
+                <div>
+                  <h2 className="text-2xl font-light mb-4 bg-gradient-to-r from-blue-500 to-purple-500 bg-clip-text text-transparent">
+                    Description
+                  </h2>
+                  <p className="text-muted-foreground leading-relaxed">
+                    {listing.description}
+                  </p>
+                </div>
+              )}
+
+              <Separator />
+
+              {/* Features */}
+              <div>
+                <h2 className="text-2xl font-light mb-6 bg-gradient-to-r from-blue-500 to-purple-500 bg-clip-text text-transparent">
+                  Features
+                </h2>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-accent flex-shrink-0" />
+                    <span className="text-sm">M xDrive</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-accent flex-shrink-0" />
+                    <span className="text-sm">Carbon Fiber Roof</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-accent flex-shrink-0" />
+                    <span className="text-sm">Harman Kardon</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-accent flex-shrink-0" />
+                    <span className="text-sm">Adaptive M Suspension</span>
+                  </div>
+                </div>
+              </div>
+
+              <Separator />
+
+              {/* Additional Details */}
+              <div>
+                <h2 className="text-2xl font-light mb-6 bg-gradient-to-r from-blue-500 to-purple-500 bg-clip-text text-transparent">
+                  Additional Details
+                </h2>
+                <div className="grid grid-cols-2 gap-6 text-sm">
+                  <div>
+                    <p className="text-muted-foreground mb-1">Exterior Color</p>
+                    <p className="font-medium">{listing.color || 'N/A'}</p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground mb-1">Interior Color</p>
+                    <p className="font-medium">N/A</p>
+                  </div>
+                  {listing.vin && (
+                    <div className="col-span-2">
+                      <p className="text-muted-foreground mb-1">VIN</p>
+                      <p className="font-mono text-xs">{listing.vin}</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Right Column - Sidebar (1/3 width) */}
+            <div className="lg:col-span-1">
+              <div className="lg:sticky lg:top-32 space-y-6">
+                {/* Seller Card */}
+                <div className="rounded-xl border border-border p-6 space-y-4 bg-card/50 backdrop-blur-sm">
+                  {listing.seller_type === 'dealer' && dealer ? (
+                    // Dealer Seller Card
+                    <>
+                      <div className="flex items-center gap-3">
+                        <div className="w-12 h-12 rounded-full bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center">
+                          <span className="text-lg font-semibold text-white">
+                            {dealer.name.charAt(0).toUpperCase()}
+                          </span>
+                        </div>
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2 mb-1">
+                            <p className="font-semibold">{dealer.name}</p>
+                            {dealer.verified && <Shield className="w-4 h-4 text-accent" />}
+                          </div>
+                          {dealer.rating && (
+                            <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                              <span className="text-yellow-400">
+                                {'★'.repeat(Math.round(dealer.rating))}
+                              </span>
+                              <span>(Reviews)</span>
+                            </div>
+                          )}
+                          {dealer.rating && (
+                            <div className="text-xs text-accent mt-1">Carly {dealer.rating}</div>
+                          )}
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    // Private Seller Card
+                    <>
+                      <div className="flex items-center gap-3">
+                        <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center">
+                          <User className="w-6 h-6 text-muted-foreground" />
+                        </div>
+                        <div className="flex-1">
+                          <p className="font-semibold">Private Seller</p>
+                          <p className="text-sm text-muted-foreground">Individual Seller</p>
+                        </div>
+                      </div>
+                    </>
+                  )}
+
+                  <Separator />
+                  
+                  <div className="space-y-3">
+                    <Button
+                      className="w-full rounded-xl h-12"
+                      style={{ 
+                        background: 'linear-gradient(135deg, hsl(var(--accent-primary)), hsl(var(--accent-secondary)))',
+                        color: 'hsl(var(--foreground))'
+                      }}
+                    >
+                      <MessageSquare className="w-4 h-4 mr-2" />
+                      Message Seller
+                    </Button>
+                    
+                    <Button variant="outline" className="w-full rounded-xl h-12">
+                      <Calendar className="w-4 h-4 mr-2" />
+                      Request Appointment
+                    </Button>
+                  </div>
+
+                  <Separator />
+                  
+                  {listing.seller_type === 'consumer' && (
+                    <p className="text-xs text-muted-foreground text-center">
+                      Private sellers are verified through identity checks
+                    </p>
+                  )}
+                  
+                  {listing.seller_type === 'dealer' && (
+                    <p className="text-xs text-muted-foreground text-center">
+                      <span className="text-accent hover:underline cursor-pointer">Sign in</span> to save and message sellers
+                    </p>
+                  )}
+                </div>
+
+                {/* Stats */}
+                <div className="text-sm text-muted-foreground text-center space-y-1 p-4 rounded-xl bg-muted/30">
+                  <p>1 views · 0 saves</p>
                 </div>
               </div>
             </div>
           </div>
         </div>
       </main>
-    </>
+      
+      <ImageGalleryModal
+        isOpen={galleryOpen}
+        onClose={() => setGalleryOpen(false)}
+        images={images}
+        vehicleTitle={vehicleTitle}
+      />
+      
+      <Footer />
+    </div>
   );
 }

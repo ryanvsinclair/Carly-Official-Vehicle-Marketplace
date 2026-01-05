@@ -153,12 +153,9 @@ export default function ProfilePage() {
     <div className="min-h-screen flex flex-col">
       <Navigation />
       
-      <main className="flex-1 mt-20 px-12 pb-20 fade-in">
-        <div className="max-w-7xl mx-auto overflow-visible pt-8">
-          <h1 className="text-6xl md:text-7xl font-bold mb-8 gradient-text leading-[1.15] pb-2" style={{ textShadow: '0 0 40px rgba(99, 102, 241, 0.5), 0 0 80px rgba(139, 92, 246, 0.3)' }}>Profile</h1>
-        </div>
-
-        <div className="max-w-5xl mx-auto">
+      <main className="flex-1 relative">
+        <div className="mt-20 px-12 pb-20 fade-in">
+          <div className="max-w-5xl mx-auto overflow-visible pt-8">
           <Tabs defaultValue="account" className="w-full">
             <TabsList className="mb-8">
               <TabsTrigger value="account" className="px-8 py-3 transition-all duration-200 hover:scale-105">
@@ -427,6 +424,7 @@ export default function ProfilePage() {
               </div>
             </TabsContent>
           </Tabs>
+          </div>
         </div>
       </main>
 

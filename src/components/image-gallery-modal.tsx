@@ -97,7 +97,7 @@ export default function ImageGalleryModal({
               alt={`${vehicleTitle} - Image ${currentIndex + 1}`}
               fill
               className="object-contain transition-opacity duration-300"
-              style={{ filter: 'drop-shadow(0 0 24px rgba(140, 90, 255, 0.3))' }}
+
               priority
               sizes="(max-width: 1536px) 90vw, 1536px"
             />

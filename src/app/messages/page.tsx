@@ -50,8 +50,6 @@ export default function MessagesPage() {
       
       <main className="flex-1 mt-20 px-12 pb-20 fade-in">
         <div className="max-w-7xl mx-auto overflow-visible pt-8">
-          <h1 className="text-6xl md:text-7xl font-bold mb-8 gradient-text leading-[1.15] pb-2" style={{ textShadow: '0 0 40px rgba(99, 102, 241, 0.5), 0 0 80px rgba(139, 92, 246, 0.3)' }}>Messages</h1>
-
           <div className={cn(
             "rounded-2xl overflow-hidden flex h-[700px] scale-in",
             theme === "dark" ? "bg-card" : "bg-white"

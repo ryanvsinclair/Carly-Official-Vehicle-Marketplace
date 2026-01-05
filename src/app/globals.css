@@ -5,9 +5,9 @@
 @layer base {
   :root {
     /* Light Mode - Glassmorphic */
-    --background: 42 33% 97.8%; /* #FAFAF9 stone-50 */
+    --background: 0 0% 99%; /* Pure white/off-white */
     --foreground: 240 5.3% 26.1%; /* #3F3F46 zinc-700 */
-    --card: 0 0% 100%;
+    --card: 0 0% 98%; /* Very light grey, almost white */
     --card-foreground: 240 5.3% 26.1%;
     --popover: 0 0% 100%;
     --popover-foreground: 240 5.3% 26.1%;
@@ -16,8 +16,8 @@
     --secondary: 240 4.8% 95.9%;
     --secondary-foreground: 240 5.9% 10%;
     --muted: 240 4.8% 95.9%;
-    --muted-foreground: 240 3.8% 46.1%;
-    --accent: 271 76% 53%; /* #A855F7 purple-500 */
+    --muted-foreground: 240 10% 35%; /* Dark grey for subheaders */
+    --accent: 271 76% 53% / 0.5; /* #A855F7 purple-500 at 50% opacity */
     --accent-foreground: 0 0% 98%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
@@ -29,24 +29,24 @@
 
   .dark {
     /* Dark Mode - Cinematic */
-    --background: 240 17% 3.9%; /* #0A0A0F near-black with blue tint */
-    --foreground: 240 5% 90%; /* #E5E5E7 */
-    --card: 240 11% 10%; /* #1A1A24 */
-    --card-foreground: 240 5% 90%;
-    --popover: 240 11% 10%;
-    --popover-foreground: 240 5% 90%;
+    --background: 222 47% 4%; /* Much darker background with blue undertone */
+    --foreground: 240 5% 96%; /* Brighter text */
+    --card: 217 33% 7%; /* Darker blue-grey cards */
+    --card-foreground: 240 5% 95%; /* Brighter card text */
+    --popover: 217 33% 7%;
+    --popover-foreground: 240 5% 95%;
     --primary: 243 75% 59%; /* #4F46E5 indigo-600 */
     --primary-foreground: 0 0% 98%;
-    --secondary: 240 9% 17.6%; /* #2D2D3A */
-    --secondary-foreground: 240 5% 90%;
-    --muted: 240 9% 17.6%;
-    --muted-foreground: 240 5% 64.9%;
-    --accent: 271 76% 53%; /* #A855F7 purple-500 */
+    --secondary: 217 33% 10%; /* Darker secondary */
+    --secondary-foreground: 240 5% 94%; /* Brighter secondary text */
+    --muted: 217 33% 10%;
+    --muted-foreground: 0 0% 95%; /* Off-white for subheaders */
+    --accent: 271 76% 53% / 0.5; /* #A855F7 purple-500 at 50% opacity */
     --accent-foreground: 0 0% 98%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
-    --border: 240 9% 17.6%;
-    --input: 240 9% 17.6%;
+    --border: 217 33% 10%;
+    --input: 217 33% 10%;
     --ring: 243 75% 59%;
   }
 }
@@ -56,8 +56,16 @@
     @apply border-border;
   }
   
+  /* Scoped theme transition utility */
+  .theme-transition {
+    transition:
+      background-color 200ms ease,
+      color 200ms ease,
+      border-color 200ms ease;
+  }
+
   body {
-    @apply bg-background text-foreground transition-colors duration-500;
+    @apply bg-background text-foreground theme-transition;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   }
 
@@ -84,13 +92,13 @@
   .glass-light {
     background: rgba(255, 255, 255, 0.6);
     backdrop-filter: blur(24px) saturate(180%);
-    border: 1px solid rgba(255, 255, 255, 0.3);
+    border: none;
   }
 
   .glass-dark {
     background: rgba(26, 26, 36, 0.8);
     backdrop-filter: blur(24px);
-    border: 1px solid rgba(124, 58, 237, 0.2);
+    border: none;
     box-shadow: 0 8px 32px rgba(79, 70, 229, 0.15);
   }
 
@@ -136,7 +144,7 @@
 
   .card-lift:hover {
     transform: translateY(-8px);
-    box-shadow: 0 20px 40px rgba(79, 70, 229, 0.3);
+    box-shadow: 0 20px 40px rgba(59, 130, 246, 0.08);
   }
 
   .fade-up {
@@ -198,12 +206,7 @@
   }
 }
 
-/* Smooth theme transition */
-* {
-  transition-property: background-color, border-color, color, fill, stroke;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-  transition-duration: 500ms;
-}
+
 
 /* Smooth transitions for interactive elements */
 @media (prefers-reduced-motion: no-preference) {

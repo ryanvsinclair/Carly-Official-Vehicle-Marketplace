@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { StandardSelect } from "@/components/ui/standard-select";
 import { Loader2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
@@ -27,12 +28,15 @@ interface EditableFields {
   drivetrain: 'fwd' | 'rwd' | 'awd' | '4wd' | '';
   drivetrainDescription: string;
   fuelType: 'gas' | 'electric' | 'hybrid';
+  color: string;
+  bodyType: string;
   transmissionLocked: boolean;
   drivetrainLocked: boolean;
 }
 
 export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecoderModalProps) {
   const [vin, setVin] = useState("");
+  const [hasInteracted, setHasInteracted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [vehicleData, setVehicleData] = useState<VehicleData | null>(null);
@@ -46,6 +50,8 @@ export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecod
     drivetrain: "",
     drivetrainDescription: "",
     fuelType: "gas",
+    color: "black",
+    bodyType: "",
     transmissionLocked: false,
     drivetrainLocked: false
   });
@@ -134,7 +140,8 @@ export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecod
           "Model Year",
           "Trim",
           "Transmission Style",
-          "Drive Type"
+          "Drive Type",
+          "Body Class"
         ];
         
         const decoded: VehicleData = {};
@@ -157,6 +164,8 @@ export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecod
         const decodedDrivetrainFull = decoded["Drive Type"] || "";
         const normalizedDrivetrain = normalizeDrivetrain(decodedDrivetrainFull);
         
+        const bodyType = decoded["Body Class"] || "";
+        
         setEditableFields({
           title: title,
           trim: trim,
@@ -164,6 +173,7 @@ export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecod
           transmissionDescription: decodedTransmissionFull,
           drivetrain: normalizedDrivetrain,
           drivetrainDescription: decodedDrivetrainFull,
+          bodyType: bodyType,
           transmissionLocked: normalizedTransmission !== '',
           drivetrainLocked: normalizedDrivetrain !== ''
         });
@@ -187,6 +197,8 @@ export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecod
       transmissionDescription: "",
       drivetrain: "",
       drivetrainDescription: "",
+      color: "black",
+      bodyType: "",
       transmissionLocked: false,
       drivetrainLocked: false
     });
@@ -197,6 +209,11 @@ export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecod
     // Validate all mandatory fields
     if (!mileage) {
       setError("Please enter kilometers to save");
+      return;
+    }
+    
+    if (parseInt(mileage) < 0) {
+      setError("Kilometers cannot be negative");
       return;
     }
     
@@ -219,6 +236,11 @@ export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecod
       setError("Drivetrain is required");
       return;
     }
+    
+    if (!editableFields.color) {
+      setError("Color is required");
+      return;
+    }
 
     setSaving(true);
     setError("");
@@ -228,6 +250,19 @@ export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecod
       
       if (!user) {
         setError("You must be logged in to save vehicles");
+        setSaving(false);
+        return;
+      }
+
+      // Get user's profile location data
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("postal_code, city, province, country, latitude, longitude")
+        .eq("id", user.id)
+        .single();
+
+      if (profileError || !profile) {
+        setError("Unable to retrieve your location. Please update your profile.");
         setSaving(false);
         return;
       }
@@ -256,8 +291,16 @@ export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecod
           drivetrain: editableFields.drivetrain,
           drivetrain_description: editableFields.drivetrainDescription || null,
           fuel_type: editableFields.fuelType,
+          color: editableFields.color,
+          body_type: editableFields.bodyType || null,
           mileage: parseInt(mileage),
-          price: 0
+          price: 0,
+          postal_code: profile.postal_code,
+          city: profile.city,
+          province: profile.province,
+          country: profile.country,
+          latitude: profile.latitude,
+          longitude: profile.longitude
         });
 
       if (insertError) {
@@ -286,35 +329,69 @@ export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecod
   return (
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto backdrop-blur-2xl bg-white/70 dark:bg-zinc-900/90 border-white/20 dark:border-white/10">
-        <DialogHeader>
-          <DialogTitle className="text-3xl font-bold bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-500 bg-clip-text text-transparent">
-            VIN Decoder
-          </DialogTitle>
-        </DialogHeader>
-
-        <div className="space-y-6 mt-4">
-          <div className="flex gap-3">
-            <Input
-              placeholder="Enter 17-character VIN"
-              value={vin}
+          <div className="flex items-center gap-3">
+            <input
+              type="text"
+              className="flex-1 px-4 py-3 rounded-lg transition-all duration-150"
+              style={{
+                background: 'rgba(255, 255, 255, 0.04)',
+                border: '1px solid rgba(255, 255, 255, 0.12)',
+                color: 'white',
+                fontSize: '0.95rem',
+                outline: 'none'
+              }}
+              value={hasInteracted ? vin : "Enter your VIN here"}
+              onFocus={() => {
+                if (!hasInteracted) {
+                  setHasInteracted(true);
+                  setVin("");
+                }
+              }}
               onChange={(e) => setVin(e.target.value.toUpperCase())}
               maxLength={17}
-              className="flex-1 backdrop-blur-xl bg-white/60 dark:bg-zinc-800/60 border-white/30 dark:border-white/10"
+              onKeyDown={(e) => {
+                e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.28)';
+              }}
+              onBlur={(e) => {
+                e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.12)';
+              }}
             />
-            <Button
+            <button
               onClick={decodeVin}
               disabled={loading || vin.length !== 17}
-              className="bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700"
+              className="px-6 py-3 rounded-full font-medium text-white transition-all duration-150"
+              style={{
+                background: 'rgba(255, 255, 255, 0.08)',
+                backdropFilter: 'blur(10px)',
+                WebkitBackdropFilter: 'blur(10px)',
+                border: '1px solid rgba(255, 255, 255, 0.18)',
+                boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 10px 28px rgba(0, 0, 0, 0.45)',
+                opacity: (loading || vin.length !== 17) ? 0.5 : 1,
+                cursor: (loading || vin.length !== 17) ? 'not-allowed' : 'pointer'
+              }}
+              onMouseEnter={(e) => {
+                if (!loading && vin.length === 17) {
+                  e.currentTarget.style.background = 'rgba(255, 255, 255, 0.12)';
+                  e.currentTarget.style.transform = 'translateY(-1px)';
+                }
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.background = 'rgba(255, 255, 255, 0.08)';
+                e.currentTarget.style.transform = 'translateY(0)';
+              }}
+              onMouseDown={(e) => {
+                if (!loading && vin.length === 17) {
+                  e.currentTarget.style.transform = 'translateY(0)';
+                }
+              }}
+              onMouseUp={(e) => {
+                if (!loading && vin.length === 17) {
+                  e.currentTarget.style.transform = 'translateY(-1px)';
+                }
+              }}
             >
-              {loading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Decoding...
-                </>
-              ) : (
-                "Decode VIN"
-              )}
-            </Button>
+              {loading ? "Decoding..." : "Decode VIN"}
+            </button>
           </div>
 
           {error && (
@@ -415,23 +492,20 @@ export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecod
                       )}
                     </div>
                   ) : (
-                    <Select
+                    <StandardSelect
                       value={editableFields.transmission}
                       onValueChange={(value) => setEditableFields(prev => ({ 
                         ...prev, 
                         transmission: value as 'automatic' | 'manual' | 'cvt',
                         transmissionDescription: ''
                       }))}
-                    >
-                      <SelectTrigger className="backdrop-blur-xl bg-white/60 dark:bg-zinc-800/60 border-white/30 dark:border-white/10">
-                        <SelectValue placeholder="Select transmission type" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="automatic">Automatic</SelectItem>
-                        <SelectItem value="manual">Manual</SelectItem>
-                        <SelectItem value="cvt">CVT</SelectItem>
-                      </SelectContent>
-                    </Select>
+                      placeholder="Select transmission type"
+                      options={[
+                        { value: "automatic", label: "Automatic" },
+                        { value: "manual", label: "Manual" },
+                        { value: "cvt", label: "CVT" }
+                      ]}
+                    />
                   )}
                 </div>
 
@@ -453,24 +527,21 @@ export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecod
                       )}
                     </div>
                   ) : (
-                    <Select
+                    <StandardSelect
                       value={editableFields.drivetrain}
                       onValueChange={(value) => setEditableFields(prev => ({ 
                         ...prev, 
                         drivetrain: value as 'fwd' | 'rwd' | 'awd' | '4wd',
                         drivetrainDescription: ''
                       }))}
-                    >
-                      <SelectTrigger className="backdrop-blur-xl bg-white/60 dark:bg-zinc-800/60 border-white/30 dark:border-white/10">
-                        <SelectValue placeholder="Select drivetrain type" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="fwd">Front-Wheel Drive</SelectItem>
-                        <SelectItem value="rwd">Rear-Wheel Drive</SelectItem>
-                        <SelectItem value="awd">All-Wheel Drive</SelectItem>
-                        <SelectItem value="4wd">Four-Wheel Drive</SelectItem>
-                      </SelectContent>
-                    </Select>
+                      placeholder="Select drivetrain type"
+                      options={[
+                        { value: "fwd", label: "Front-Wheel Drive" },
+                        { value: "rwd", label: "Rear-Wheel Drive" },
+                        { value: "awd", label: "All-Wheel Drive" },
+                        { value: "4wd", label: "Four-Wheel Drive" }
+                      ]}
+                    />
                   )}
                 </div>
 
@@ -478,27 +549,86 @@ export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecod
                   <label className="text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400 mb-2 block">
                     Fuel Type (Required) *
                   </label>
-                  <Select
+                  <StandardSelect
                     value={editableFields.fuelType}
                     onValueChange={(value) => setEditableFields(prev => ({ 
                       ...prev, 
                       fuelType: value as 'gas' | 'electric' | 'hybrid'
                     }))}
-                  >
-                    <SelectTrigger className="backdrop-blur-xl bg-white/60 dark:bg-zinc-800/60 border-white/30 dark:border-white/10">
-                      <SelectValue placeholder="Select fuel type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="gas">Gas</SelectItem>
-                      <SelectItem value="electric">Electric</SelectItem>
-                      <SelectItem value="hybrid">Hybrid</SelectItem>
-                    </SelectContent>
-                  </Select>
+                    placeholder="Select fuel type"
+                    options={[
+                      { value: "gas", label: "Gas" },
+                      { value: "electric", label: "Electric" },
+                      { value: "hybrid", label: "Hybrid" }
+                    ]}
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400 mb-2 block">
+                    Color (Required) *
+                  </label>
+                  <div className="space-y-3">
+                    <StandardSelect
+                      value={["black", "white", "silver", "gray", "red", "blue", "green", "yellow", "orange", "brown", "beige", "gold", "purple"].includes(editableFields.color) ? editableFields.color : "custom"}
+                      onValueChange={(value) => {
+                        if (value !== "custom") {
+                          setEditableFields(prev => ({ ...prev, color: value }));
+                        }
+                      }}
+                      placeholder="Select a standard color"
+                      options={[
+                        { value: "black", label: "Black" },
+                        { value: "white", label: "White" },
+                        { value: "silver", label: "Silver" },
+                        { value: "gray", label: "Gray" },
+                        { value: "red", label: "Red" },
+                        { value: "blue", label: "Blue" },
+                        { value: "green", label: "Green" },
+                        { value: "yellow", label: "Yellow" },
+                        { value: "orange", label: "Orange" },
+                        { value: "brown", label: "Brown" },
+                        { value: "beige", label: "Beige" },
+                        { value: "gold", label: "Gold" },
+                        { value: "purple", label: "Purple" },
+                        { value: "custom", label: "Custom Color" }
+                      ]}
+                    />
+                    
+                    {!["black", "white", "silver", "gray", "red", "blue", "green", "yellow", "orange", "brown", "beige", "gold", "purple"].includes(editableFields.color) && (
+                      <div className="flex items-center gap-3 p-3 rounded-lg bg-white/40 dark:bg-zinc-900/40 border border-white/20 dark:border-white/5">
+                        <label className="text-sm text-zinc-600 dark:text-zinc-300">
+                          Pick Custom Color:
+                        </label>
+                        <input
+                          type="color"
+                          value={editableFields.color}
+                          onChange={(e) => setEditableFields(prev => ({ ...prev, color: e.target.value }))}
+                          className="w-12 h-12 rounded cursor-pointer border-2 border-white/30 dark:border-white/10"
+                        />
+                        <div className="flex flex-col">
+                          <span className="text-xs text-zinc-500 dark:text-zinc-400">
+                            Selected: {editableFields.color}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                    
+                    <div className="flex items-center gap-2 p-3 rounded-lg bg-white/40 dark:bg-zinc-900/40 border border-white/20 dark:border-white/5">
+                      <div 
+                        className="w-8 h-8 rounded border-2 border-white/30 dark:border-white/10"
+                        style={{ backgroundColor: editableFields.color }}
+                      />
+                      <span className="text-sm text-zinc-600 dark:text-zinc-300">
+                        Current Color Preview
+                      </span>
+                    </div>
+                  </div>
                 </div>
                 
                 <Button
                   onClick={handleSave}
-                  disabled={!mileage || !editableFields.title || !editableFields.trim || !editableFields.transmission || !editableFields.drivetrain || saving}
+                  disabled={!mileage || !editableFields.title || !editableFields.trim || !editableFields.transmission || !editableFields.drivetrain || !editableFields.color || saving}
                   className="w-full bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700"
                 >
                   {saving ? (
@@ -513,7 +643,6 @@ export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecod
               </div>
             </Card>
           )}
-        </div>
       </DialogContent>
     </Dialog>
   );

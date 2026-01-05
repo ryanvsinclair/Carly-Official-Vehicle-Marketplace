@@ -5,9 +5,12 @@ import { Navigation } from "@/components/navigation";
 import { Footer } from "@/components/footer";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { Calendar } from "lucide-react";
+import { useTheme } from "next-themes";
 
 export default function AppointmentsPage() {
   const router = useRouter();
+  const { theme } = useTheme();
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
@@ -34,22 +37,52 @@ export default function AppointmentsPage() {
   }
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen flex flex-col">
       <Navigation />
       
-      <main className="flex-1 mt-20 px-12 pb-20 fade-in">
-        <div className="max-w-7xl mx-auto overflow-visible pt-8">
-          <h1 className="text-6xl md:text-7xl font-bold mb-8 gradient-text leading-[1.15] pb-2" style={{ textShadow: '0 0 40px rgba(99, 102, 241, 0.5), 0 0 80px rgba(139, 92, 246, 0.3)' }}>
-            Appointments
-          </h1>
-        </div>
-
-        <div className="max-w-7xl mx-auto">
+      <main className="flex-1 relative">
+        <div className="mt-20 px-12 pb-20 fade-in">
+          <div className="max-w-7xl mx-auto overflow-visible pt-8">
           {/* Appointments List */}
-          <div className="space-y-4 scale-in">
-            <p className="text-muted-foreground text-center py-12">
-              No appointments scheduled
-            </p>
+          <div className="flex items-center justify-center py-20">
+            <div 
+              className="relative overflow-hidden rounded-3xl border p-16 backdrop-blur-sm max-w-md w-full"
+              style={{
+                background: theme === "dark" 
+                  ? 'rgba(255, 255, 255, 0.05)' 
+                  : 'rgba(255, 255, 255, 0.6)',
+                borderColor: theme === "dark"
+                  ? 'rgba(255, 255, 255, 0.1)'
+                  : 'rgba(255, 255, 255, 0.4)',
+                boxShadow: theme === "dark"
+                  ? 'inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 8px 32px rgba(0, 0, 0, 0.4)'
+                  : 'inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 4px 24px rgba(0, 0, 0, 0.08)'
+              }}
+            >
+              <div className="flex flex-col items-center text-center space-y-4">
+                <div 
+                  className="p-6 rounded-2xl backdrop-blur-xl"
+                  style={{
+                    background: theme === "dark"
+                      ? 'rgba(255, 255, 255, 0.08)'
+                      : 'rgba(255, 255, 255, 0.4)',
+                    border: `1px solid ${theme === "dark" ? 'rgba(255, 255, 255, 0.12)' : 'rgba(255, 255, 255, 0.5)'}`,
+                  }}
+                >
+                  <Calendar className="w-12 h-12 text-muted-foreground" />
+                </div>
+                
+                <div className="space-y-2">
+                  <h3 className="text-2xl font-light text-foreground">
+                    No Appointments Scheduled
+                  </h3>
+                  <p className="text-muted-foreground">
+                    Schedule your first appointment with a dealer
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
           </div>
         </div>
       </main>

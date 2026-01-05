@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Moon, Sun } from "lucide-react";
+import { Moon, Sun, Menu, X, Home, Search, MessageSquare, Calendar, User, LogOut, Car } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
@@ -10,11 +10,11 @@ import { supabase } from "@/lib/supabase";
 import { AuthModal } from "@/components/auth-modal";
 
 const navLinks = [
-  { href: "/", label: "Home" },
-  { href: "/explore", label: "Explore" },
-  { href: "/messages", label: "Messages", protected: true },
-  { href: "/appointments", label: "Appointments", protected: true },
-  { href: "/garage", label: "My Garage", protected: true },
+  { href: "/", label: "Home", icon: Home },
+  { href: "/explore", label: "Explore", icon: Search },
+  { href: "/messages", label: "Messages", icon: MessageSquare, protected: true },
+  { href: "/appointments", label: "Appointments", icon: Calendar, protected: true },
+  { href: "/garage", label: "My Garage", icon: Car, protected: true },
 ];
 
 export function Navigation() {
@@ -26,6 +26,7 @@ export function Navigation() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [scrollOpacity, setScrollOpacity] = useState(1);
   const [isAtTop, setIsAtTop] = useState(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -46,9 +47,9 @@ export function Navigation() {
   useEffect(() => {
     const handleScroll = () => {
       const scrollTop = window.scrollY;
-      const fadeDistance = 400; // Fade out over first 400px of scroll
+      const fadeDistance = 200; // Fade out over first 200px of scroll
       
-      // Calculate smooth opacity fade over short distance
+      // Calculate smooth opacity fade
       const opacity = Math.max(0, 1 - (scrollTop / fadeDistance));
       setScrollOpacity(opacity);
       
@@ -61,10 +62,9 @@ export function Navigation() {
   }, []);
 
   const handleNavClick = (link: typeof navLinks[0], e: React.MouseEvent) => {
-    // If scrolled down, scroll to top instead of navigating
-    if (!isAtTop) {
+    // If nav is faded out, prevent clicks
+    if (scrollOpacity < 0.1) {
       e.preventDefault();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
     
@@ -76,10 +76,9 @@ export function Navigation() {
   };
 
   const handleProfileClick = (e: React.MouseEvent) => {
-    // If scrolled down, scroll to top instead
-    if (!isAtTop) {
+    // If nav is faded out, prevent clicks
+    if (scrollOpacity < 0.1) {
       e.preventDefault();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
     
@@ -94,16 +93,27 @@ export function Navigation() {
     <>
       <nav 
         className="fixed top-0 left-0 right-0 z-50 px-8 py-6 transition-opacity duration-300"
-        style={{ opacity: scrollOpacity }}
+        style={{ 
+          opacity: scrollOpacity,
+          pointerEvents: scrollOpacity < 0.1 ? 'none' : 'auto'
+        }}
       >
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           {/* Logo */}
-          <Link href="/" className="text-2xl font-bold bg-gradient-to-r from-blue-500 to-purple-500 bg-clip-text text-transparent dark:drop-shadow-[0_0_12px_rgba(139,92,246,0.35)] transition-all duration-200 hover:scale-105 active:scale-95">
+          <Link href="/" className="text-3xl font-light tracking-tight bg-gradient-to-r from-blue-500 to-purple-500 bg-clip-text text-transparent transition-all duration-200 hover:scale-105 active:scale-95">
             Carly
           </Link>
 
-          {/* Navigation Links */}
-          <div className="flex items-center gap-8">
+          {/* Mobile Menu Button */}
+          <button
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            className="md:hidden p-2"
+          >
+            {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+          </button>
+
+          {/* Desktop Navigation Links */}
+          <div className="hidden md:flex items-center gap-8">
             {navLinks.map((link) => (
               <Link
                 key={link.href}
@@ -112,7 +122,7 @@ export function Navigation() {
                 className={cn(
                   "text-sm font-medium tracking-wide transition-all duration-200",
                   pathname === link.href
-                    ? "bg-gradient-to-r from-blue-500 to-purple-500 bg-clip-text text-transparent dark:drop-shadow-[0_0_12px_rgba(139,92,246,0.35)]"
+                    ? "bg-gradient-to-r from-blue-500 to-purple-500 bg-clip-text text-transparent"
                     : "text-foreground/80 hover:text-foreground hover:bg-gradient-to-r hover:from-blue-500 hover:to-purple-500 hover:bg-clip-text hover:text-transparent"
                 )}
                 style={pathname === link.href ? {} : undefined}
@@ -127,7 +137,7 @@ export function Navigation() {
               className={cn(
                 "text-sm font-medium tracking-wide transition-all duration-200",
                 pathname === "/profile"
-                  ? "bg-gradient-to-r from-blue-500 to-purple-500 bg-clip-text text-transparent dark:drop-shadow-[0_0_12px_rgba(139,92,246,0.35)]"
+                  ? "bg-gradient-to-r from-blue-500 to-purple-500 bg-clip-text text-transparent"
                   : "text-foreground/80 hover:text-foreground hover:bg-gradient-to-r hover:from-blue-500 hover:to-purple-500 hover:bg-clip-text hover:text-transparent"
               )}
               style={pathname === "/profile" ? {} : undefined}
@@ -151,6 +161,93 @@ export function Navigation() {
             )}
           </div>
         </div>
+
+        {/* Mobile Menu Dropdown */}
+        {mobileMenuOpen && (
+          <div className="lg:hidden border-t border-border bg-background/95 backdrop-blur-md">
+            <div className="px-4 py-4 space-y-1">
+              {navLinks.map((link) => {
+                const Icon = link.icon;
+                const isActive = pathname === link.href || (link.href !== "/" && pathname?.startsWith(link.href + "/"));
+                
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    onClick={(e) => {
+                      handleNavClick(link, e);
+                      setMobileMenuOpen(false);
+                    }}
+                    className={cn(
+                      "flex items-center space-x-3 px-4 py-3 rounded-lg transition-all duration-200",
+                      isActive
+                        ? "bg-accent/10 text-accent"
+                        : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                    )}
+                  >
+                    <Icon className="w-4 h-4" />
+                    <span className="text-sm font-medium">{link.label}</span>
+                  </Link>
+                );
+              })}
+              
+              {/* Profile Button */}
+              <button
+                onClick={(e) => {
+                  handleProfileClick(e);
+                  setMobileMenuOpen(false);
+                }}
+                className={cn(
+                  "w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-all duration-200",
+                  pathname === "/profile"
+                    ? "bg-accent/10 text-accent"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                )}
+              >
+                <User className="w-4 h-4" />
+                <span className="text-sm font-medium">Profile</span>
+              </button>
+
+              {/* Theme Toggle */}
+              {mounted && (
+                <button
+                  onClick={() => {
+                    setTheme(theme === "dark" ? "light" : "dark");
+                    setMobileMenuOpen(false);
+                  }}
+                  className="w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-all duration-200 text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                >
+                  {theme === 'dark' ? (
+                    <>
+                      <Sun className="w-4 h-4" />
+                      <span className="text-sm font-medium">Light Mode</span>
+                    </>
+                  ) : (
+                    <>
+                      <Moon className="w-4 h-4" />
+                      <span className="text-sm font-medium">Dark Mode</span>
+                    </>
+                  )}
+                </button>
+              )}
+
+              {/* Logout Button */}
+              {user && (
+                <button
+                  onClick={async () => {
+                    await supabase.auth.signOut();
+                    setMobileMenuOpen(false);
+                    router.refresh();
+                  }}
+                  className="w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-all duration-200 text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                >
+                  <LogOut className="w-4 h-4" />
+                  <span className="text-sm font-medium">Log out</span>
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </nav>
 
       <AuthModal
@@ -158,6 +255,34 @@ export function Navigation() {
         onClose={() => setAuthModalOpen(false)}
         onSuccess={() => router.refresh()}
       />
+      
+      {/* Scroll to Top Button */}
+      {!isAtTop && (
+        <button
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          className={cn(
+            "fixed bottom-8 right-8 z-50 w-14 h-14 rounded-full flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95",
+            theme === "dark"
+              ? "bg-gradient-to-br from-blue-500/20 to-purple-500/20 backdrop-blur-lg border border-purple-500/30 hover:shadow-[0_0_20px_rgba(139,92,246,0.4)]"
+              : "bg-white/80 backdrop-blur-lg border border-purple-500/20 shadow-lg hover:shadow-xl"
+          )}
+          aria-label="Scroll to top"
+        >
+          <svg 
+            className="w-6 h-6 text-foreground" 
+            fill="none" 
+            stroke="currentColor" 
+            viewBox="0 0 24 24"
+          >
+            <path 
+              strokeLinecap="round" 
+              strokeLinejoin="round" 
+              strokeWidth={2} 
+              d="M5 15l7-7 7 7" 
+            />
+          </svg>
+        </button>
+      )}
     </>
   );
 }

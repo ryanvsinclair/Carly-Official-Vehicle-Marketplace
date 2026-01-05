@@ -16,17 +16,24 @@ export type Database = {
     Tables: {
       listings: {
         Row: {
+          city: string | null
+          color: string
           condition: string
+          country: string | null
           created_at: string | null
           description: string | null
           drivetrain: string
           drivetrain_description: string | null
           fuel_type: string
           id: string
+          latitude: number | null
+          longitude: number | null
           make: string | null
           mileage: number | null
           model: string | null
+          postal_code: string | null
           price: number | null
+          province: string | null
           status: string | null
           title: string
           transmission: string
@@ -39,17 +46,24 @@ export type Database = {
           year: string | null
         }
         Insert: {
+          city?: string | null
+          color?: string
           condition?: string
+          country?: string | null
           created_at?: string | null
           description?: string | null
           drivetrain: string
           drivetrain_description?: string | null
           fuel_type?: string
           id?: string
+          latitude?: number | null
+          longitude?: number | null
           make?: string | null
           mileage?: number | null
           model?: string | null
+          postal_code?: string | null
           price?: number | null
+          province?: string | null
           status?: string | null
           title: string
           transmission: string
@@ -62,17 +76,24 @@ export type Database = {
           year?: string | null
         }
         Update: {
+          city?: string | null
+          color?: string
           condition?: string
+          country?: string | null
           created_at?: string | null
           description?: string | null
           drivetrain?: string
           drivetrain_description?: string | null
           fuel_type?: string
           id?: string
+          latitude?: number | null
+          longitude?: number | null
           make?: string | null
           mileage?: number | null
           model?: string | null
+          postal_code?: string | null
           price?: number | null
+          province?: string | null
           status?: string | null
           title?: string
           transmission?: string
@@ -86,32 +107,109 @@ export type Database = {
         }
         Relationships: []
       }
+      postal_codes: {
+        Row: {
+          city: string
+          country: string
+          id: string
+          latitude: number
+          longitude: number
+          postal_code: string
+          province: string
+        }
+        Insert: {
+          city: string
+          country: string
+          id?: string
+          latitude: number
+          longitude: number
+          postal_code: string
+          province: string
+        }
+        Update: {
+          city?: string
+          country?: string
+          id?: string
+          latitude?: number
+          longitude?: number
+          postal_code?: string
+          province?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
+          city: string | null
+          country: string | null
           created_at: string | null
           id: string
+          latitude: number | null
+          longitude: number | null
           name: string | null
           phone: string | null
+          postal_code: string | null
+          province: string | null
           seller_type: string
           updated_at: string | null
         }
         Insert: {
+          city?: string | null
+          country?: string | null
           created_at?: string | null
           id: string
+          latitude?: number | null
+          longitude?: number | null
           name?: string | null
           phone?: string | null
+          postal_code?: string | null
+          province?: string | null
           seller_type?: string
           updated_at?: string | null
         }
         Update: {
+          city?: string | null
+          country?: string | null
           created_at?: string | null
           id?: string
+          latitude?: number | null
+          longitude?: number | null
           name?: string | null
           phone?: string | null
+          postal_code?: string | null
+          province?: string | null
           seller_type?: string
           updated_at?: string | null
         }
         Relationships: []
+      }
+      saved_vehicles: {
+        Row: {
+          created_at: string | null
+          id: string
+          listing_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          listing_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          listing_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saved_vehicles_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       vehicle_documents: {
         Row: {
@@ -227,7 +325,49 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      calculate_distance: {
+        Args: { lat1: number; lat2: number; lon1: number; lon2: number }
+        Returns: number
+      }
+      get_listings_within_radius: {
+        Args: { center_lat: number; center_lon: number; radius_km: number }
+        Returns: {
+          city: string | null
+          color: string
+          condition: string
+          country: string | null
+          created_at: string | null
+          description: string | null
+          drivetrain: string
+          drivetrain_description: string | null
+          fuel_type: string
+          id: string
+          latitude: number | null
+          longitude: number | null
+          make: string | null
+          mileage: number | null
+          model: string | null
+          postal_code: string | null
+          price: number | null
+          province: string | null
+          status: string | null
+          title: string
+          transmission: string
+          transmission_description: string | null
+          trim: string | null
+          updated_at: string | null
+          user_id: string | null
+          verification_status: string | null
+          vin: string
+          year: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "listings"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
     }
     Enums: {
       [_ in never]: never
