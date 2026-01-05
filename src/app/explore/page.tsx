@@ -254,7 +254,7 @@ export default function ExplorePage() {
 
       // Apply search intent filters
       if (searchIntent.year) {
-        query = query.eq('year', searchIntent.year);
+        query = query.eq('year', String(searchIntent.year));
       }
 
       if (searchIntent.drivetrain && searchIntent.drivetrain.length > 0) {
