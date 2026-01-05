@@ -8,7 +8,7 @@ import { Navigation } from '@/components/navigation';
 import { Footer } from '@/components/footer';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { Database } from '@/types/database.types';
+import { Database } from '@/types/supabase';
 import { getVehicleTags } from '@/lib/vehicle-tags';
 import { cn } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
