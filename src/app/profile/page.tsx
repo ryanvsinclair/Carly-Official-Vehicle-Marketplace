@@ -150,7 +150,7 @@ export default function ProfilePage() {
   if (!user) return null;
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col dark:bg-[#121212]">
       <Navigation />
       
       <main className="flex-1 relative">
@@ -178,7 +178,7 @@ export default function ProfilePage() {
               >
                 {/* Profile Picture */}
                 <div className="flex items-center gap-6 mb-8 pb-8 border-b border-border/50">
-                  <div className="w-24 h-24 rounded-full bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-500 flex items-center justify-center text-white text-3xl font-bold">
+                  <div className="w-24 h-24 rounded-full bg-gradient-to-r from-indigo-600 via-violet-600 to-yellow-500 flex items-center justify-center text-white text-3xl font-bold">
                     {profile?.name?.[0]?.toUpperCase() || user?.email?.[0]?.toUpperCase() || "U"}
                   </div>
                   <div>
@@ -254,7 +254,7 @@ export default function ProfilePage() {
                       <button
                         type="submit"
                         disabled={emailUpdateLoading || !newEmail}
-                        className="px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-500 text-white hover:opacity-90 hover:scale-105 active:scale-95 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 whitespace-nowrap"
+                        className="px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-yellow-500 text-white hover:opacity-90 hover:scale-105 active:scale-95 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 whitespace-nowrap"
                       >
                         {emailUpdateLoading ? "Updating..." : "Update"}
                       </button>
@@ -281,7 +281,7 @@ export default function ProfilePage() {
                   <button 
                     onClick={handleUpdateProfile}
                     disabled={saving}
-                    className="px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-500 text-white hover:opacity-90 hover:scale-105 active:scale-95 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+                    className="px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-yellow-500 text-white hover:opacity-90 hover:scale-105 active:scale-95 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
                   >
                     {saving ? "Saving..." : "Save Changes"}
                   </button>
@@ -415,7 +415,7 @@ export default function ProfilePage() {
                     <button 
                       type="submit"
                       disabled={passwordUpdateLoading || !newPassword || !confirmPassword}
-                      className="px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-500 text-white hover:opacity-90 hover:scale-105 active:scale-95 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+                      className="px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-yellow-500 text-white hover:opacity-90 hover:scale-105 active:scale-95 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
                     >
                       {passwordUpdateLoading ? "Updating..." : "Update Password"}
                     </button>

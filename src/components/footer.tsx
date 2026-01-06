@@ -7,7 +7,7 @@ export function Footer() {
       <div className="max-w-7xl mx-auto px-8 py-12">
         <div className="flex items-center justify-between">
           {/* Brand */}
-          <div className="text-sm font-bold gradient-text">Carly</div>
+          <div className="text-sm font-bold bg-gradient-to-r from-pink-500 to-red-600 bg-clip-text text-transparent">Carly</div>
 
           {/* Legal Links */}
           <div className="flex items-center gap-8">
@@ -70,3 +70,5 @@ export function Footer() {
     </footer>
   );
 }
+
+export default Footer;

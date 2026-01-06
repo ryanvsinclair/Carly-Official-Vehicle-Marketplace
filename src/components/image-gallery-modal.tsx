@@ -110,9 +110,9 @@ export default function ImageGalleryModal({
                 <button
                   key={idx}
                   onClick={() => setCurrentIndex(idx)}
-                  className={`relative aspect-video overflow-hidden rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
+                  className={`relative aspect-video overflow-hidden rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-red-500 ${
                     currentIndex === idx
-                      ? 'ring-2 ring-indigo-600 opacity-100'
+                      ? 'ring-2 ring-red-600 opacity-100'
                       : 'opacity-60 hover:opacity-100'
                   }`}
                   aria-label={`View image ${idx + 1}`}

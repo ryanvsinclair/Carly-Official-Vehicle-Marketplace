@@ -53,14 +53,14 @@ export function HeroSection() {
     <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
       {/* Gradient Background with Mesh */}
       <div className="absolute inset-0 -z-10">
-        <div className="absolute inset-0 bg-gradient-to-br from-[#1916F4]/5 via-violet-600/5 to-purple-500/5 dark:from-[#1916F4]/8 dark:via-violet-600/8 dark:to-purple-500/8" />
+        <div className="absolute inset-0 bg-gradient-to-br from-red-500/5 via-orange-600/5 to-yellow-500/5 dark:from-red-500/8 dark:via-orange-600/8 dark:to-yellow-500/8" />
         
         {/* Animated Gradient Orbs */}
-        <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-[#1916F4]/30 rounded-full blur-[120px] animate-pulse" 
+        <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-red-500/10 dark:bg-red-500/30 rounded-full blur-[120px] animate-pulse" 
              style={{ animationDuration: '8s' }} />
-        <div className="absolute bottom-1/4 right-1/4 w-[500px] h-[500px] bg-purple-500/30 rounded-full blur-[120px] animate-pulse" 
+        <div className="absolute bottom-1/4 right-1/4 w-[500px] h-[500px] bg-yellow-500/10 dark:bg-yellow-500/30 rounded-full blur-[120px] animate-pulse" 
              style={{ animationDuration: '10s', animationDelay: '2s' }} />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] bg-violet-600/15 rounded-full blur-[100px] animate-pulse" 
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] bg-orange-600/5 dark:bg-orange-600/15 rounded-full blur-[100px] animate-pulse" 
              style={{ animationDuration: '12s', animationDelay: '4s' }} />
       </div>
 
@@ -69,10 +69,10 @@ export function HeroSection() {
 
       {/* Content */}
       <div className={`max-w-7xl mx-auto px-8 text-center ${mounted ? 'fade-in' : ''}`}>
-        <h1 className="text-5xl md:text-6xl lg:text-7xl font-light tracking-tight leading-[1.1] bg-gradient-to-r from-blue-500 to-purple-500 bg-clip-text text-transparent dark:drop-shadow-[0_0_12px_rgba(139,92,246,0.35)] mb-6">
+        <h1 className="text-5xl md:text-6xl lg:text-7xl font-light tracking-tight leading-[1.1] bg-gradient-to-r from-pink-500 to-red-600 bg-clip-text text-transparent dark:drop-shadow-[0_0_12px_rgba(239,68,68,0.35)] mb-6">
           Drive Your Dreams
         </h1>
-        <p className="text-xl md:text-2xl text-stone-50 mb-12 max-w-3xl mx-auto">
+        <p className="text-xl md:text-2xl text-black dark:text-stone-50 mb-12 max-w-3xl mx-auto">
           Discover premium vehicles curated for discerning buyers. A cinematic
           marketplace experience like no other.
         </p>
@@ -80,8 +80,8 @@ export function HeroSection() {
         {/* Search Bar */}
         <div className={`max-w-2xl mx-auto ${mounted ? 'scale-in' : ''}`}>
           <div 
-              className={`flex items-center gap-4 p-3 rounded-2xl transition-all duration-300 hover:shadow-xl ${
-            theme === "dark" ? "glass-dark hover:bg-secondary/90" : "glass-light hover:bg-white/70"
+              className={`flex items-center gap-4 p-3 rounded-2xl transition-all duration-300 ${
+            theme === "dark" ? "glass-dark hover:bg-secondary/90 hover:shadow-[0_2px_16px_rgba(255,255,255,0.12)]" : "glass-light hover:bg-white/70 hover:shadow-xl"
           }`}
             >
             <div className="flex-1 flex items-center gap-3 px-4">

@@ -162,7 +162,7 @@ export function VehicleDetailModal({ vehicle, isOpen, onClose }: VehicleDetailMo
 
           {/* CTAs */}
           <div className="flex gap-4 mb-6">
-            <button className="flex-1 py-4 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-500 text-white font-medium hover:opacity-90 transition-opacity flex items-center justify-center gap-2">
+            <button className="flex-1 py-4 rounded-xl bg-gradient-to-r from-red-600 via-yellow-600 to-yellow-500 text-white font-medium hover:opacity-90 transition-opacity flex items-center justify-center gap-2">
               <Calendar className="w-5 h-5" />
               Schedule Test Drive
             </button>
@@ -177,7 +177,7 @@ export function VehicleDetailModal({ vehicle, isOpen, onClose }: VehicleDetailMo
             href={`/vehicles/${vehicle.id}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="block mb-12 py-3 px-6 rounded-xl border-2 border-indigo-600/30 hover:border-indigo-600 hover:bg-indigo-600/10 transition-all font-medium text-center bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-500 bg-clip-text text-transparent"
+            className="block mb-12 py-3 px-6 rounded-xl border-2 border-red-600/30 hover:border-red-600 hover:bg-red-600/10 transition-all font-medium text-center bg-gradient-to-r from-red-600 via-yellow-600 to-yellow-500 bg-clip-text text-transparent"
           >
             View Full Details & SEO Page
           </a>
@@ -206,7 +206,7 @@ export function VehicleDetailModal({ vehicle, isOpen, onClose }: VehicleDetailMo
                   key={feature}
                   className="flex items-center gap-2 text-sm"
                 >
-                  <div className="w-2 h-2 rounded-full bg-gradient-to-r from-indigo-600 to-purple-500" />
+                  <div className="w-2 h-2 rounded-full bg-gradient-to-r from-red-600 to-yellow-500" />
                   <span>{feature}</span>
                 </div>
               ))}

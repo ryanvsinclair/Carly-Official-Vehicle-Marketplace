@@ -137,7 +137,7 @@ export function ListingsListView({ vehicles, userCoordinates }: ListingsListView
           className={cn(
             "group relative overflow-hidden rounded-2xl border transition-all duration-300 p-6",
             "bg-white/40 dark:bg-white/5 backdrop-blur-sm",
-            "border-zinc-300/50 dark:border-white/10 hover:border-blue-500 hover:shadow-[0_0_20px_rgba(59,130,246,0.3)]"
+            "border-zinc-300/50 dark:border-white/10 hover:border-red-500 hover:shadow-[0_0_20px_rgba(59,130,246,0.3)]"
           )}
         >
           <div className="flex gap-6">
@@ -149,12 +149,15 @@ export function ListingsListView({ vehicles, userCoordinates }: ListingsListView
               onClick={() => router.push(`/vehicles/${vehicle.id}`)}
             >
               <img
-                src={vehicle.images?.[0] || "https://images.unsplash.com/photo-1494976388531-d1058494cdd8?w=800&q=80"}
+                src={vehicle.image}
                 alt={`${vehicle.year} ${vehicle.make} ${vehicle.model}`}
                 className={cn(
                   "w-full h-full object-cover transition-all duration-300",
                   isHoveringImage && "blur-sm scale-110"
                 )}
+                onError={(e) => {
+                  e.currentTarget.src = "https://images.unsplash.com/photo-1494976388531-d1058494cdd8?w=800&q=80";
+                }}
               />
               {isHoveringImage && (
                 <div className="absolute inset-0 flex items-center justify-center bg-black/40">
@@ -192,15 +195,15 @@ export function ListingsListView({ vehicles, userCoordinates }: ListingsListView
                           key={tag.id}
                           className={cn(
                             "px-3 py-1.5 rounded-full text-xs font-medium transition-colors cursor-help",
-                            tag.category === 'price' && tag.id === 'great-price' && "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400",
-                            tag.category === 'price' && tag.id === 'fair-price' && "bg-blue-500/20 text-blue-600 dark:text-blue-400",
-                            tag.category === 'price' && tag.id === 'above-market' && "bg-orange-500/20 text-orange-600 dark:text-orange-400",
-                            tag.category === 'mileage' && tag.id === 'low-km' && "bg-green-500/20 text-green-600 dark:text-green-400",
-                            tag.category === 'mileage' && tag.id === 'high-km' && "bg-amber-500/20 text-amber-600 dark:text-amber-400",
-                            tag.category === 'freshness' && tag.id === 'new-arrival' && "bg-violet-500/20 text-violet-600 dark:text-violet-400",
-                            tag.category === 'freshness' && tag.id === 'long-listed' && "bg-slate-500/20 text-slate-600 dark:text-slate-400",
-                            tag.category === 'powertrain' && "bg-indigo-500/20 text-indigo-600 dark:text-indigo-400",
-                            tag.category === 'ownership' && "bg-cyan-500/20 text-cyan-600 dark:text-cyan-400"
+                            tag.category === 'price' && tag.id === 'great-price' && "bg-emerald-500/95 text-white",
+                            tag.category === 'price' && tag.id === 'fair-price' && "bg-blue-500/95 text-white",
+                            tag.category === 'price' && tag.id === 'above-market' && "bg-orange-500/95 text-white",
+                            tag.category === 'mileage' && tag.id === 'low-km' && "bg-green-500/95 text-white",
+                            tag.category === 'mileage' && tag.id === 'high-km' && "bg-amber-500/95 text-white",
+                            tag.category === 'freshness' && tag.id === 'new-arrival' && "bg-yellow-500/95 text-white",
+                            tag.category === 'freshness' && tag.id === 'long-listed' && "bg-slate-500/95 text-white",
+                            tag.category === 'powertrain' && "bg-red-500/95 text-white",
+                            tag.category === 'ownership' && "bg-cyan-500/95 text-white"
                           )}
                           title={tag.description}
                         >

@@ -8,11 +8,12 @@ import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
 import { AuthModal } from "@/components/auth-modal";
+import { themes } from "@/lib/themes";
 
 const navLinks = [
   { href: "/", label: "Home", icon: Home },
   { href: "/explore", label: "Explore", icon: Search },
-  { href: "/messages", label: "Messages", icon: MessageSquare, protected: true },
+  { href: "/new-messages", label: "Messages", icon: MessageSquare, protected: true },
   { href: "/appointments", label: "Appointments", icon: Calendar, protected: true },
   { href: "/garage", label: "My Garage", icon: Car, protected: true },
 ];
@@ -27,6 +28,8 @@ export function Navigation() {
   const [scrollOpacity, setScrollOpacity] = useState(1);
   const [isAtTop, setIsAtTop] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  
+  const currentTheme = theme === 'dark' ? themes.dark : themes.light;
 
   useEffect(() => {
     setMounted(true);
@@ -100,7 +103,7 @@ export function Navigation() {
       >
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           {/* Logo */}
-          <Link href="/" className="text-3xl font-light tracking-tight bg-gradient-to-r from-blue-500 to-purple-500 bg-clip-text text-transparent transition-all duration-200 hover:scale-105 active:scale-95">
+          <Link href="/" className="text-3xl font-light tracking-tight bg-gradient-to-r from-pink-500 to-red-600 bg-clip-text text-transparent transition-all duration-200 hover:scale-105 active:scale-95">
             Carly
           </Link>
 
@@ -122,10 +125,12 @@ export function Navigation() {
                 className={cn(
                   "text-sm font-medium tracking-wide transition-all duration-200",
                   pathname === link.href
-                    ? "bg-gradient-to-r from-blue-500 to-purple-500 bg-clip-text text-transparent"
-                    : "text-foreground/80 hover:text-foreground hover:bg-gradient-to-r hover:from-blue-500 hover:to-purple-500 hover:bg-clip-text hover:text-transparent"
+                    ? ""
+                    : "hover:opacity-80"
                 )}
-                style={pathname === link.href ? {} : undefined}
+                style={{
+                  color: pathname === link.href ? currentTheme.text.brand : currentTheme.text.primary
+                }}
               >
                 {link.label}
               </Link>
@@ -137,10 +142,12 @@ export function Navigation() {
               className={cn(
                 "text-sm font-medium tracking-wide transition-all duration-200",
                 pathname === "/profile"
-                  ? "bg-gradient-to-r from-blue-500 to-purple-500 bg-clip-text text-transparent"
-                  : "text-foreground/80 hover:text-foreground hover:bg-gradient-to-r hover:from-blue-500 hover:to-purple-500 hover:bg-clip-text hover:text-transparent"
+                  ? ""
+                  : "hover:opacity-80"
               )}
-              style={pathname === "/profile" ? {} : undefined}
+              style={{
+                color: pathname === "/profile" ? currentTheme.text.brand : currentTheme.text.primary
+              }}
             >
               Profile
             </button>
@@ -164,7 +171,14 @@ export function Navigation() {
 
         {/* Mobile Menu Dropdown */}
         {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-border bg-background/95 backdrop-blur-md">
+          <div 
+            className="lg:hidden backdrop-blur-md"
+            style={{
+              borderTopWidth: '1px',
+              borderColor: currentTheme.border.default,
+              backgroundColor: `${currentTheme.bg.primary}f2`
+            }}
+          >
             <div className="px-4 py-4 space-y-1">
               {navLinks.map((link) => {
                 const Icon = link.icon;
@@ -178,12 +192,11 @@ export function Navigation() {
                       handleNavClick(link, e);
                       setMobileMenuOpen(false);
                     }}
-                    className={cn(
-                      "flex items-center space-x-3 px-4 py-3 rounded-lg transition-all duration-200",
-                      isActive
-                        ? "bg-accent/10 text-accent"
-                        : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
-                    )}
+                    className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-all duration-200"
+                    style={{
+                      backgroundColor: isActive ? `${currentTheme.text.brand}1a` : 'transparent',
+                      color: isActive ? currentTheme.text.brand : currentTheme.text.secondary
+                    }}
                   >
                     <Icon className="w-4 h-4" />
                     <span className="text-sm font-medium">{link.label}</span>
@@ -197,12 +210,11 @@ export function Navigation() {
                   handleProfileClick(e);
                   setMobileMenuOpen(false);
                 }}
-                className={cn(
-                  "w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-all duration-200",
-                  pathname === "/profile"
-                    ? "bg-accent/10 text-accent"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
-                )}
+                className="w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-all duration-200"
+                style={{
+                  backgroundColor: pathname === "/profile" ? `${currentTheme.text.brand}1a` : 'transparent',
+                  color: pathname === "/profile" ? currentTheme.text.brand : currentTheme.text.secondary
+                }}
               >
                 <User className="w-4 h-4" />
                 <span className="text-sm font-medium">Profile</span>
@@ -215,7 +227,10 @@ export function Navigation() {
                     setTheme(theme === "dark" ? "light" : "dark");
                     setMobileMenuOpen(false);
                   }}
-                  className="w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-all duration-200 text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                  className="w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-all duration-200"
+                  style={{
+                    color: currentTheme.text.secondary
+                  }}
                 >
                   {theme === 'dark' ? (
                     <>
@@ -239,7 +254,10 @@ export function Navigation() {
                     setMobileMenuOpen(false);
                     router.refresh();
                   }}
-                  className="w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-all duration-200 text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                  className="w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-all duration-200"
+                  style={{
+                    color: currentTheme.text.secondary
+                  }}
                 >
                   <LogOut className="w-4 h-4" />
                   <span className="text-sm font-medium">Log out</span>
@@ -263,8 +281,8 @@ export function Navigation() {
           className={cn(
             "fixed bottom-8 right-8 z-50 w-14 h-14 rounded-full flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95",
             theme === "dark"
-              ? "bg-gradient-to-br from-blue-500/20 to-purple-500/20 backdrop-blur-lg border border-purple-500/30 hover:shadow-[0_0_20px_rgba(139,92,246,0.4)]"
-              : "bg-white/80 backdrop-blur-lg border border-purple-500/20 shadow-lg hover:shadow-xl"
+              ? "bg-gradient-to-br from-red-500/20 to-yellow-500/20 backdrop-blur-lg border border-yellow-500/30 hover:shadow-[0_0_20px_rgba(139,92,246,0.4)]"
+              : "bg-white/80 backdrop-blur-lg border border-yellow-500/20 shadow-lg hover:shadow-xl"
           )}
           aria-label="Scroll to top"
         >
@@ -286,3 +304,5 @@ export function Navigation() {
     </>
   );
 }
+
+export default Navigation;

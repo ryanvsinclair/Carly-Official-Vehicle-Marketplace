@@ -402,7 +402,7 @@ export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecod
 
           {vehicleData && (
             <Card className="p-6 backdrop-blur-xl bg-white/60 dark:bg-zinc-800/60 border-white/30 dark:border-white/10">
-              <h3 className="text-xl font-semibold mb-4 bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">
+              <h3 className="text-xl font-semibold mb-4 bg-gradient-to-r from-red-600 to-yellow-600 bg-clip-text text-transparent">
                 Decoded Vehicle Information
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
@@ -629,7 +629,7 @@ export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecod
                 <Button
                   onClick={handleSave}
                   disabled={!mileage || !editableFields.title || !editableFields.trim || !editableFields.transmission || !editableFields.drivetrain || !editableFields.color || saving}
-                  className="w-full bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700"
+                  className="w-full bg-gradient-to-r from-red-600 to-yellow-600 hover:from-indigo-700 hover:to-violet-700"
                 >
                   {saving ? (
                     <>

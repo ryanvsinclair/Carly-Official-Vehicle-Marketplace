@@ -1,16 +1,16 @@
 "use client";
 
-import { Heart, Calendar, CheckCircle, Gauge, CalendarDays, MapPin, Trash2 } from "lucide-react";
+import { Heart, Calendar, CheckCircle, Gauge, CalendarDays, MapPin, Trash2, User, Store } from "lucide-react";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useTheme } from "next-themes";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
-// import { VehicleDetailModal } from "@/components/vehicle-detail-modal";
 import ImageGalleryModal from "@/components/image-gallery-modal";
 import { getVehicleTags } from "@/lib/vehicle-tags";
 import { supabase } from "@/lib/supabase";
 import { useToast } from "@/components/ui/use-toast";
+import { themes } from "@/lib/themes";
 
 export interface Vehicle {
   id: string;
@@ -26,6 +26,7 @@ export interface Vehicle {
   fuelType: string;
   condition?: string;
   sellerType?: 'consumer' | 'dealer';
+  dealerName?: string;
   trim?: string;
   saved?: boolean;
   city?: string;
@@ -342,15 +343,15 @@ export function VehicleCard({ vehicle, index = 0, showTrashIcon = false, userCoo
     setGalleryOpen(true);
   };
 
+  const currentTheme = theme === 'dark' ? themes.dark : themes.light;
+
   return (
     <>
       <div
-        className={cn(
-          "group relative w-full rounded-xl overflow-hidden card-lift fade-up border border-gray-200 hover:border-blue-500 transition-colors duration-200",
-          theme === "dark" ? "bg-card border-gray-800 hover:border-blue-500" : "bg-white border-gray-200 hover:border-blue-500"
-        )}
+        className="group relative w-full rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 card-lift fade-up"
         style={{
           animationDelay: `${index * 50}ms`,
+          backgroundColor: currentTheme.bg.card,
         }}
         onMouseEnter={handlePrefetch}
         onMouseLeave={handleCancelPrefetch}
@@ -370,9 +371,8 @@ export function VehicleCard({ vehicle, index = 0, showTrashIcon = false, userCoo
             alt={`${vehicle.year} ${vehicle.make} ${vehicle.model}`}
             className={cn(
               "w-full h-full object-cover object-center transition-all duration-500",
-              "group-hover:scale-110",
+              "group-hover:scale-105",
               "min-w-full min-h-full",
-              isHoveringImage && "blur-sm",
               imageLoaded ? "opacity-100" : "opacity-0"
             )}
             style={{ 
@@ -383,152 +383,32 @@ export function VehicleCard({ vehicle, index = 0, showTrashIcon = false, userCoo
             crossOrigin="anonymous"
           />
 
-          {/* Gradient Overlay */}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-
           {/* Hover Text Overlay - Image */}
           {isHoveringImage && !isHoveringVerified && (
-            <div className="absolute inset-0 flex items-center justify-center z-20 pointer-events-none">
+            <div className="absolute inset-0 flex items-center justify-center z-20 pointer-events-none bg-black/30">
               <span className="text-white text-sm font-medium tracking-wide">
-                Expand photos
+                View Photos
               </span>
             </div>
           )}
 
-          {/* Seller Type Badge - Top Left - Always Visible */}
-          {vehicle.sellerType && (
-            <div 
-              className="absolute top-4 left-4 z-10 group/verified"
-              onMouseEnter={() => setIsHoveringVerified(true)}
-              onMouseLeave={() => setIsHoveringVerified(false)}
-            >
-              <span className={cn(
-                "px-3 py-1.5 rounded-full text-xs font-semibold tracking-wide flex items-center gap-1.5 cursor-help",
-                vehicle.sellerType === 'dealer' 
-                  ? 'bg-emerald-500 text-white'
-                  : 'bg-emerald-500 text-white'
-              )}>
-                <CheckCircle className="w-3.5 h-3.5" />
-                Verified
-              </span>
-              
-              {/* Hover Drawer */}
-              <div className={cn(
-                "absolute top-full left-0 mt-2 w-72 rounded-lg p-4 shadow-2xl z-50",
-                "opacity-0 invisible translate-y-2 group-hover/verified:opacity-100 group-hover/verified:visible group-hover/verified:translate-y-0",
-                "transition-all duration-300 ease-out pointer-events-none",
-                theme === 'dark' 
-                  ? 'bg-[#1A1A24]/95 backdrop-blur-xl border border-white/10' 
-                  : 'bg-white/95 backdrop-blur-xl border border-gray-200'
-              )}>
-                <div className="flex items-start gap-3">
-                  <div className="flex-shrink-0 w-8 h-8 rounded-full bg-emerald-500 flex items-center justify-center">
-                    <CheckCircle className="w-5 h-5 text-white" />
-                  </div>
-                  <div className="space-y-2">
-                    <h4 className={cn(
-                      "font-semibold text-sm",
-                      theme === 'dark' ? 'text-white' : 'text-gray-900'
-                    )}>
-                      Verified
-                    </h4>
-                    <p className={cn(
-                      "text-xs leading-relaxed",
-                      theme === 'dark' ? 'text-gray-300' : 'text-gray-600'
-                    )}>
-                      This vehicle includes a valid safety certificate and a Carfax report. Your transaction is protected.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Condition Badge - Bottom Right - Remove */}
-
-          {/* Quick Actions - Remove Price Tag from here */}
-          <div className="absolute top-4 right-4 flex gap-2 opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-2 group-hover:translate-y-0">
-            <button
-              onClick={handleSave}
-              className={cn(
-                "p-3 rounded-full backdrop-blur-xl transition-all duration-200 hover:scale-110 active:scale-95",
-                saved
-                  ? "bg-red-500/90 text-white"
-                  : theme === "dark"
-                  ? "bg-secondary/80 text-foreground hover:bg-secondary"
-                  : "bg-white/80 text-foreground hover:bg-white"
-              )}
-              aria-label={saved ? "Unsave vehicle" : "Save vehicle"}
-            >
-              {showTrashIcon ? (
-                <Trash2 className="w-5 h-5" />
-              ) : (
-                <Heart className={cn("w-5 h-5", saved && "fill-current")} />
-              )}
-            </button>
-          </div>
-        </div>
-
-        {/* Card Content - Click to view full listing */}
-        <Link 
-          href={`/vehicles/${vehicle.id}`} 
-          className="relative block p-6 font-inter hover:bg-secondary/30 transition-colors"
-          prefetch={false}
-          onMouseEnter={() => setIsHoveringContent(true)}
-          onMouseLeave={() => setIsHoveringContent(false)}
-        >
-          {/* Blur Overlay for Content */}
-          {isHoveringContent && (
-            <div className="absolute inset-0 backdrop-blur-sm bg-background/60 flex items-center justify-center z-10 rounded-b-2xl">
-              <span className="text-foreground text-sm font-medium tracking-wide">
-                Expand listing
-              </span>
-            </div>
-          )}
-          
-          <h3 className="text-xl mb-1">
-            {vehicle.year} {vehicle.make.charAt(0).toUpperCase() + vehicle.make.slice(1).toLowerCase()} {vehicle.model}
-          </h3>
-          
-          {vehicle.trim && (
-            <p className="text-sm text-muted-foreground mb-2">
-              {vehicle.trim}
-            </p>
-          )}
-          
-          <p className="text-2xl mb-4">
-            ${vehicle.price.toLocaleString()}
-          </p>
-
-          {/* Specs Row */}
-          <div className="flex items-center gap-4 text-sm text-muted-foreground mb-3">
-            <div className="flex items-center gap-1.5">
-              <Gauge className="w-4 h-4" />
-              <span>{vehicle.mileage.toLocaleString()} km</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <CalendarDays className="w-4 h-4" />
-              <span>{vehicle.year}</span>
-            </div>
-          </div>
-
-          {/* Smart Tags Row */}
+          {/* Smart Tags - Top Left */}
           {vehicleTags.length > 0 && (
-            <div className="flex items-center gap-2 flex-wrap">
-              {vehicleTags.map((tag) => (
+            <div className="absolute top-3 left-3 z-10 flex gap-2 flex-wrap">
+              {vehicleTags.slice(0, 2).map((tag) => (
                 <span
                   key={tag.id}
                   className={cn(
                     "px-3 py-1.5 rounded-full text-xs font-medium transition-colors cursor-help",
-                    tag.category === 'price' && tag.id === 'great-price' && "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400",
-                    tag.category === 'price' && tag.id === 'fair-price' && "bg-blue-500/20 text-blue-600 dark:text-blue-400",
-                    tag.category === 'price' && tag.id === 'above-market' && "bg-orange-500/20 text-orange-600 dark:text-orange-400",
-                    tag.category === 'mileage' && tag.id === 'low-km' && "bg-green-500/20 text-green-600 dark:text-green-400",
-                    tag.category === 'mileage' && tag.id === 'high-km' && "bg-amber-500/20 text-amber-600 dark:text-amber-400",
-                    tag.category === 'freshness' && tag.id === 'new-arrival' && "bg-violet-500/20 text-violet-600 dark:text-violet-400",
-                    tag.category === 'freshness' && tag.id === 'long-listed' && "bg-slate-500/20 text-slate-600 dark:text-slate-400",
-                    tag.category === 'powertrain' && "bg-indigo-500/20 text-indigo-600 dark:text-indigo-400",
-                    tag.category === 'ownership' && "bg-cyan-500/20 text-cyan-600 dark:text-cyan-400"
+                    tag.category === 'price' && tag.id === 'great-price' && "bg-emerald-500/95 text-white",
+                    tag.category === 'price' && tag.id === 'fair-price' && "bg-blue-500/95 text-white",
+                    tag.category === 'price' && tag.id === 'above-market' && "bg-orange-500/95 text-white",
+                    tag.category === 'mileage' && tag.id === 'low-km' && "bg-green-500/95 text-white",
+                    tag.category === 'mileage' && tag.id === 'high-km' && "bg-amber-500/95 text-white",
+                    tag.category === 'freshness' && tag.id === 'new-arrival' && "bg-yellow-500/95 text-white",
+                    tag.category === 'freshness' && tag.id === 'long-listed' && "bg-slate-500/95 text-white",
+                    tag.category === 'powertrain' && "bg-red-500/95 text-white",
+                    tag.category === 'ownership' && "bg-cyan-500/95 text-white"
                   )}
                   title={tag.reason}
                 >
@@ -538,30 +418,151 @@ export function VehicleCard({ vehicle, index = 0, showTrashIcon = false, userCoo
             </div>
           )}
 
+          {/* Verified Badge - Top Right */}
+          {vehicle.sellerType && (
+            <div 
+              className="absolute top-3 right-3 z-10 group/verified"
+              onMouseEnter={() => setIsHoveringVerified(true)}
+              onMouseLeave={() => setIsHoveringVerified(false)}
+            >
+              <div className="w-8 h-8 rounded-full bg-emerald-500 text-white shadow-md flex items-center justify-center cursor-help">
+                <CheckCircle className="w-5 h-5" />
+              </div>
+              
+              {/* Hover Drawer */}
+              <div className={cn(
+                "absolute top-full right-0 mt-2 w-64 rounded-lg p-3 shadow-2xl z-50",
+                "opacity-0 invisible translate-y-2 group-hover/verified:opacity-100 group-hover/verified:visible group-hover/verified:translate-y-0",
+                "transition-all duration-300 ease-out pointer-events-none"
+              )}
+              style={{
+                backgroundColor: currentTheme.bg.card,
+                borderWidth: '1px',
+                borderColor: currentTheme.border.default,
+              }}>
+                <div className="flex items-start gap-2">
+                  <div className="flex-shrink-0 w-6 h-6 rounded-full bg-emerald-500 flex items-center justify-center">
+                    <CheckCircle className="w-4 h-4 text-white" />
+                  </div>
+                  <div className="space-y-1">
+                    <h4 className="font-semibold text-xs" style={{ color: currentTheme.text.primary }}>
+                      Verified
+                    </h4>
+                    <p className="text-xs leading-relaxed" style={{ color: currentTheme.text.secondary }}>
+                      This vehicle includes a valid safety certificate and a Carfax report.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Quick Actions - Save Button */}
+          <div className="absolute bottom-3 right-3 flex gap-2 opacity-0 group-hover:opacity-100 transition-all duration-300">
+            <button
+              onClick={handleSave}
+              className={cn(
+                "p-2 rounded-full backdrop-blur-xl transition-all duration-200 hover:scale-110 active:scale-95 shadow-lg",
+                saved
+                  ? "bg-red-500/90 text-white"
+                  : "bg-white/90 text-gray-700"
+              )}
+              aria-label={saved ? "Unsave vehicle" : "Save vehicle"}
+            >
+              {showTrashIcon ? (
+                <Trash2 className="w-4 h-4" />
+              ) : (
+                <Heart className={cn("w-4 h-4", saved && "fill-current")} />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Card Content - Click to view full listing */}
+        <Link 
+          href={`/vehicles/${vehicle.id}`} 
+          className="relative block p-4"
+          prefetch={false}
+          onMouseEnter={() => setIsHoveringContent(true)}
+          onMouseLeave={() => setIsHoveringContent(false)}
+        >
+          {/* Blur Overlay for Content */}
+          {isHoveringContent && (
+            <div className="absolute inset-0 backdrop-blur-sm flex items-center justify-center z-10 rounded-b-lg"
+            style={{ backgroundColor: `${currentTheme.bg.card}99` }}>
+              <span className="text-sm font-medium tracking-wide" style={{ color: currentTheme.text.primary }}>
+                View details
+              </span>
+            </div>
+          )}
+          
+          <div className="flex items-start justify-between mb-2">
+            <div>
+              <h3 className="text-lg font-light" style={{ color: currentTheme.text.primary }}>
+                {vehicle.year} {vehicle.make.charAt(0).toUpperCase() + vehicle.make.slice(1).toLowerCase()} {vehicle.model}
+              </h3>
+              {vehicle.trim && (
+                <p className="text-sm mt-1" style={{ color: currentTheme.text.secondary }}>
+                  {vehicle.trim}
+                </p>
+              )}
+            </div>
+            
+            <p className="text-lg font-bold" style={{ color: currentTheme.text.primary }}>
+              ${vehicle.price.toLocaleString()}
+            </p>
+          </div>
+
+          {/* Specs Row */}
+          <div className="flex items-center gap-4 text-sm mb-3" style={{ color: currentTheme.text.secondary }}>
+            <div className="flex items-center gap-1">
+              <span className="uppercase">{vehicle.drivetrain}</span>
+            </div>
+            <span>·</span>
+            <div className="flex items-center gap-1">
+              <span>{vehicle.mileage.toLocaleString()} km</span>
+            </div>
+            <span>·</span>
+            <div className="flex items-center gap-1">
+              <span className="capitalize">{vehicle.transmission}</span>
+            </div>
+          </div>
+
           {/* Location */}
           {(vehicle.city || vehicle.province) && (
-            <>
-              <div className="my-4 border-t border-border" />
-              <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                <MapPin className="w-4 h-4" />
-                <span>{vehicle.city}{vehicle.city && vehicle.province ? ', ' : ''}{vehicle.province}</span>
-                {distance !== null && (
-                  <span className="text-muted-foreground/60"> · {Math.round(distance)} km away</span>
-                )}
-              </div>
-            </>
+            <div className="flex items-center gap-1 text-sm mb-3" style={{ color: currentTheme.text.secondary }}>
+              <MapPin className="w-3.5 h-3.5" />
+              <span>{vehicle.city}{vehicle.city && vehicle.province ? ', ' : ''}{vehicle.province}</span>
+            </div>
           )}
+
+          <div className="w-full h-px mb-3" style={{ backgroundColor: currentTheme.text.secondary, opacity: 0.2 }}></div>
+
+          {/* Seller Info */}
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-base" style={{ color: currentTheme.text.secondary }}>
+              {vehicle.sellerType === 'dealer' ? (
+                <>
+                  <Store className="w-5 h-5" />
+                  <span>{vehicle.dealerName || 'Dealer'}</span>
+                </>
+              ) : (
+                <>
+                  <User className="w-5 h-5" />
+                  <span>Private</span>
+                </>
+              )}
+            </div>
+            <button 
+              className="text-base font-semibold flex items-center gap-1"
+              style={{ color: currentTheme.text.primary }}
+            >
+              View details
+              <span>›</span>
+            </button>
+          </div>
         </Link>
-
-        {/* Gradient Border Effect */}
-        <div className="absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 gradient-border pointer-events-none" />
       </div>
-
-      {/* <VehicleDetailModal
-        vehicle={vehicle}
-        isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
-      /> */}
 
       <ImageGalleryModal
         isOpen={galleryOpen}

@@ -403,14 +403,14 @@ export default function ImageUploadModal({ open, onClose, listingId, onUploadCom
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto bg-gradient-to-br from-zinc-950 via-zinc-900 to-zinc-950 border-zinc-800">
         <DialogHeader>
-          <DialogTitle className="text-2xl font-light bg-gradient-to-r from-blue-500 to-purple-500 bg-clip-text text-transparent">
+          <DialogTitle className="text-2xl font-light bg-gradient-to-r from-red-500 to-yellow-500 bg-clip-text text-transparent">
             Manage Vehicle Images
           </DialogTitle>
         </DialogHeader>
 
         {loading ? (
           <div className="flex items-center justify-center py-12">
-            <Loader2 className="h-8 w-8 animate-spin text-indigo-500" />
+            <Loader2 className="h-8 w-8 animate-spin text-red-500" />
           </div>
         ) : (
           <div className="space-y-6">
@@ -419,7 +419,7 @@ export default function ImageUploadModal({ open, onClose, listingId, onUploadCom
             {...getRootProps()}
             className={`border-2 border-dashed rounded-lg p-12 text-center cursor-pointer transition-all ${
               isDragActive
-                ? 'border-indigo-500 bg-indigo-500/10'
+                ? 'border-red-500 bg-red-500/10'
                 : 'border-zinc-700 hover:border-zinc-600 bg-zinc-900/50'
             }`}
           >
@@ -459,7 +459,7 @@ export default function ImageUploadModal({ open, onClose, listingId, onUploadCom
                       <div key={image.id} className="relative">
                         <SortableImage image={image} onRemove={removeImage} />
                         {index === 0 && (
-                          <div className="absolute -top-2 -left-2 bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-xs font-bold px-2 py-1 rounded">
+                          <div className="absolute -top-2 -left-2 bg-gradient-to-r from-red-600 to-yellow-600 text-white text-xs font-bold px-2 py-1 rounded">
                             COVER
                           </div>
                         )}
@@ -485,7 +485,7 @@ export default function ImageUploadModal({ open, onClose, listingId, onUploadCom
           <Button
             onClick={handleSave}
             disabled={uploading || images.length === 0}
-            className="bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500"
+            className="bg-gradient-to-r from-red-600 to-yellow-600 hover:from-red-500 hover:to-violet-500"
           >
             {uploading ? (
               <>

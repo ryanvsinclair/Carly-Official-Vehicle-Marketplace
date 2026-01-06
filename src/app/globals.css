@@ -11,13 +11,13 @@
     --card-foreground: 240 5.3% 26.1%;
     --popover: 0 0% 100%;
     --popover-foreground: 240 5.3% 26.1%;
-    --primary: 243 75% 59%; /* #4F46E5 indigo-600 */
+    --primary: 0 84% 60%; /* #ff0033 red */
     --primary-foreground: 0 0% 98%;
     --secondary: 240 4.8% 95.9%;
     --secondary-foreground: 240 5.9% 10%;
     --muted: 240 4.8% 95.9%;
     --muted-foreground: 240 10% 35%; /* Dark grey for subheaders */
-    --accent: 271 76% 53% / 0.5; /* #A855F7 purple-500 at 50% opacity */
+    --accent: 45 93% 58% / 0.5; /* #eab308 yellow-500 at 50% opacity */
     --accent-foreground: 0 0% 98%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
@@ -29,19 +29,19 @@
 
   .dark {
     /* Dark Mode - Cinematic */
-    --background: 222 47% 4%; /* Much darker background with blue undertone */
+    --background: 240 10% 4%; /* Much darker background with blue undertone */
     --foreground: 240 5% 96%; /* Brighter text */
     --card: 217 33% 7%; /* Darker blue-grey cards */
     --card-foreground: 240 5% 95%; /* Brighter card text */
     --popover: 217 33% 7%;
     --popover-foreground: 240 5% 95%;
-    --primary: 243 75% 59%; /* #4F46E5 indigo-600 */
+    --primary: 0 84% 60%; /* #ff0033 red */
     --primary-foreground: 0 0% 98%;
     --secondary: 217 33% 10%; /* Darker secondary */
     --secondary-foreground: 240 5% 94%; /* Brighter secondary text */
     --muted: 217 33% 10%;
     --muted-foreground: 0 0% 95%; /* Off-white for subheaders */
-    --accent: 271 76% 53% / 0.5; /* #A855F7 purple-500 at 50% opacity */
+    --accent: 45 93% 58% / 0.5; /* #eab308 yellow-500 at 50% opacity */
     --accent-foreground: 0 0% 98%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
@@ -99,7 +99,7 @@
     background: rgba(26, 26, 36, 0.8);
     backdrop-filter: blur(24px);
     border: none;
-    box-shadow: 0 8px 32px rgba(79, 70, 229, 0.15);
+    box-shadow: 0 2px 8px rgba(255, 255, 255, 0.08);
   }
 
   .gradient-text {

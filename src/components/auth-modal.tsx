@@ -321,7 +321,7 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-500 text-white font-medium hover:opacity-90 hover:scale-[1.02] active:scale-95 transition-all duration-200 disabled:opacity-50 disabled:hover:scale-100"
+              className="w-full py-3 rounded-xl bg-gradient-to-r from-red-600 via-yellow-600 to-yellow-500 text-white font-medium hover:opacity-90 hover:scale-[1.02] active:scale-95 transition-all duration-200 disabled:opacity-50 disabled:hover:scale-100"
             >
               {loading ? "Please wait..." : isForgotEmail ? "Send Reset Link" : isSignUp ? "Sign Up" : "Sign In"}
             </button>

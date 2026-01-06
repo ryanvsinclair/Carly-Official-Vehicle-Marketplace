@@ -48,9 +48,9 @@ const GalleryThumbnail = memo(({
     className={cn(
       "relative aspect-video overflow-hidden rounded",
       "transition-all duration-200",
-      "focus:outline-none focus:ring-1 focus:ring-indigo-400",
+      "focus:outline-none focus:ring-1 focus:ring-red-400",
       isSelected
-        ? "ring-1 ring-indigo-500 opacity-100 scale-105"
+        ? "ring-1 ring-red-500 opacity-100 scale-105"
         : "opacity-40 hover:opacity-80"
     )}
     aria-label={`View image ${idx + 1}`}

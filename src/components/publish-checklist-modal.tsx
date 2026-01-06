@@ -231,9 +231,9 @@ export function PublishChecklistModal({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="max-w-2xl bg-white/95 dark:bg-zinc-900/95 backdrop-blur-xl border-indigo-500/20 max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-2xl bg-white/95 dark:bg-zinc-900/95 backdrop-blur-xl border-red-500/20 max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">
+          <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-red-600 to-yellow-600 bg-clip-text text-transparent">
             {step === "checklist" ? "Publish Vehicle Checklist" : "Confirm & Publish"}
           </DialogTitle>
         </DialogHeader>
@@ -254,7 +254,7 @@ export function PublishChecklistModal({
                 <div className="grid grid-cols-2 gap-2 text-sm">
                   {REQUIRED_PHOTO_ANGLES.map((angle) => (
                     <div key={angle} className="flex items-center gap-2">
-                      <div className="w-1.5 h-1.5 rounded-full bg-indigo-600" />
+                      <div className="w-1.5 h-1.5 rounded-full bg-red-600" />
                       {angle}
                     </div>
                   ))}
@@ -298,7 +298,7 @@ export function PublishChecklistModal({
             {/* Carly Verified Section */}
             <div className="border-t pt-6 space-y-4">
               <div className="flex items-center gap-3">
-                <div className="w-2 h-2 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600" />
+                <div className="w-2 h-2 rounded-full bg-gradient-to-r from-red-600 to-yellow-600" />
                 <h3 className="font-semibold text-lg">Get Carly Verified Badge (Optional)</h3>
               </div>
               <p className="text-sm text-muted-foreground">
@@ -344,7 +344,7 @@ export function PublishChecklistModal({
             <Button
               onClick={handleNext}
               disabled={loading || photoCount < 9}
-              className="w-full bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700"
+              className="w-full bg-gradient-to-r from-red-600 to-yellow-600 hover:from-red-700 hover:to-yellow-700"
             >
               Next: Review & Confirm
             </Button>
@@ -373,9 +373,9 @@ export function PublishChecklistModal({
                   type="checkbox"
                   checked={confirmedPhotos}
                   onChange={(e) => setConfirmedPhotos(e.target.checked)}
-                  className="w-5 h-5 mt-0.5 text-indigo-600 rounded border-gray-300 focus:ring-indigo-500"
+                  className="w-5 h-5 mt-0.5 text-red-600 rounded border-gray-300 focus:ring-red-500"
                 />
-                <span className="text-sm group-hover:text-indigo-600 transition-colors">
+                <span className="text-sm group-hover:text-red-600 transition-colors">
                   I have uploaded 9 photos with the correct specified angles (Front, Back, 4 Corners, Dashboard, Trunk, Rear Seats)
                 </span>
               </label>
@@ -385,9 +385,9 @@ export function PublishChecklistModal({
                   type="checkbox"
                   checked={confirmedInfo}
                   onChange={(e) => setConfirmedInfo(e.target.checked)}
-                  className="w-5 h-5 mt-0.5 text-indigo-600 rounded border-gray-300 focus:ring-indigo-500"
+                  className="w-5 h-5 mt-0.5 text-red-600 rounded border-gray-300 focus:ring-red-500"
                 />
-                <span className="text-sm group-hover:text-indigo-600 transition-colors">
+                <span className="text-sm group-hover:text-red-600 transition-colors">
                   All vehicle information is accurate
                 </span>
               </label>
@@ -397,9 +397,9 @@ export function PublishChecklistModal({
                   type="checkbox"
                   checked={confirmedKm}
                   onChange={(e) => setConfirmedKm(e.target.checked)}
-                  className="w-5 h-5 mt-0.5 text-indigo-600 rounded border-gray-300 focus:ring-indigo-500"
+                  className="w-5 h-5 mt-0.5 text-red-600 rounded border-gray-300 focus:ring-red-500"
                 />
-                <span className="text-sm group-hover:text-indigo-600 transition-colors">
+                <span className="text-sm group-hover:text-red-600 transition-colors">
                   The kilometers reading is up to date
                 </span>
               </label>
@@ -418,7 +418,7 @@ export function PublishChecklistModal({
               <Button
                 onClick={handlePublish}
                 disabled={!confirmedPhotos || !confirmedInfo || !confirmedKm || loading}
-                className="flex-1 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700"
+                className="flex-1 bg-gradient-to-r from-red-600 to-yellow-600 hover:from-red-700 hover:to-yellow-700"
               >
                 {loading ? "Publishing..." : "Confirm & Publish"}
               </Button>

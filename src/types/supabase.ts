@@ -14,6 +14,271 @@ export type Database = {
   }
   public: {
     Tables: {
+      appointment_steps: {
+        Row: {
+          appointment_id: string
+          completed_at: string | null
+          consumer_confirmed_at: string | null
+          created_at: string
+          dealer_confirmed_at: string | null
+          id: string
+          step: string
+        }
+        Insert: {
+          appointment_id: string
+          completed_at?: string | null
+          consumer_confirmed_at?: string | null
+          created_at?: string
+          dealer_confirmed_at?: string | null
+          id?: string
+          step: string
+        }
+        Update: {
+          appointment_id?: string
+          completed_at?: string | null
+          consumer_confirmed_at?: string | null
+          created_at?: string
+          dealer_confirmed_at?: string | null
+          id?: string
+          step?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appointment_steps_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      appointments: {
+        Row: {
+          consumer_profile_id: string
+          created_at: string
+          current_step: string
+          dealer_id: string
+          dealer_profile_id: string
+          id: string
+          listing_id: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          consumer_profile_id: string
+          created_at?: string
+          current_step?: string
+          dealer_id: string
+          dealer_profile_id: string
+          id?: string
+          listing_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          consumer_profile_id?: string
+          created_at?: string
+          current_step?: string
+          dealer_id?: string
+          dealer_profile_id?: string
+          id?: string
+          listing_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appointments_consumer_profile_id_fkey"
+            columns: ["consumer_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_dealer_id_fkey"
+            columns: ["dealer_id"]
+            isOneToOne: false
+            referencedRelation: "dealers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_dealer_profile_id_fkey"
+            columns: ["dealer_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      appointment_steps: {
+        Row: {
+          appointment_id: string
+          completed_at: string | null
+          consumer_confirmed_at: string | null
+          created_at: string
+          dealer_confirmed_at: string | null
+          id: string
+          step: string
+        }
+        Insert: {
+          appointment_id: string
+          completed_at?: string | null
+          consumer_confirmed_at?: string | null
+          created_at?: string
+          dealer_confirmed_at?: string | null
+          id?: string
+          step: string
+        }
+        Update: {
+          appointment_id?: string
+          completed_at?: string | null
+          consumer_confirmed_at?: string | null
+          created_at?: string
+          dealer_confirmed_at?: string | null
+          id?: string
+          step?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appointment_steps_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      appointments: {
+        Row: {
+          consumer_profile_id: string
+          created_at: string
+          current_step: string
+          dealer_id: string
+          dealer_profile_id: string
+          id: string
+          listing_id: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          consumer_profile_id: string
+          created_at?: string
+          current_step?: string
+          dealer_id: string
+          dealer_profile_id: string
+          id?: string
+          listing_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          consumer_profile_id?: string
+          created_at?: string
+          current_step?: string
+          dealer_id?: string
+          dealer_profile_id?: string
+          id?: string
+          listing_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appointments_consumer_profile_id_fkey"
+            columns: ["consumer_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_dealer_id_fkey"
+            columns: ["dealer_id"]
+            isOneToOne: false
+            referencedRelation: "dealers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_dealer_profile_id_fkey"
+            columns: ["dealer_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conversations: {
+        Row: {
+          buyer_profile_id: string
+          created_at: string
+          dealer_id: string | null
+          id: string
+          listing_id: string | null
+          seller_profile_id: string
+          updated_at: string
+        }
+        Insert: {
+          buyer_profile_id: string
+          created_at?: string
+          dealer_id?: string | null
+          id?: string
+          listing_id?: string | null
+          seller_profile_id: string
+          updated_at?: string
+        }
+        Update: {
+          buyer_profile_id?: string
+          created_at?: string
+          dealer_id?: string | null
+          id?: string
+          listing_id?: string | null
+          seller_profile_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversations_buyer_profile_id_fkey"
+            columns: ["buyer_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversations_dealer_id_fkey"
+            columns: ["dealer_id"]
+            isOneToOne: false
+            referencedRelation: "dealers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversations_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversations_seller_profile_id_fkey"
+            columns: ["seller_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       dealer_hours: {
         Row: {
           closes_at: string | null
@@ -62,6 +327,7 @@ export type Database = {
           created_at: string | null
           dealer_type: string
           id: string
+          inbox_profile_id: string | null
           latitude: number | null
           longitude: number | null
           name: string
@@ -81,6 +347,7 @@ export type Database = {
           created_at?: string | null
           dealer_type: string
           id?: string
+          inbox_profile_id?: string | null
           latitude?: number | null
           longitude?: number | null
           name: string
@@ -100,6 +367,7 @@ export type Database = {
           created_at?: string | null
           dealer_type?: string
           id?: string
+          inbox_profile_id?: string | null
           latitude?: number | null
           longitude?: number | null
           name?: string
@@ -113,7 +381,15 @@ export type Database = {
           updated_at?: string | null
           verified?: boolean | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "dealers_inbox_profile_id_fkey"
+            columns: ["inbox_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       listings: {
         Row: {
@@ -149,11 +425,13 @@ export type Database = {
           year: string | null
         }
         Insert: {
+          body_type?: string | null
           city?: string | null
           color?: string
           condition?: string
           country?: string | null
           created_at?: string | null
+          dealer_id?: string | null
           description?: string | null
           drivetrain: string
           drivetrain_description?: string | null
@@ -179,11 +457,13 @@ export type Database = {
           year?: string | null
         }
         Update: {
+          body_type?: string | null
           city?: string | null
           color?: string
           condition?: string
           country?: string | null
           created_at?: string | null
+          dealer_id?: string | null
           description?: string | null
           drivetrain?: string
           drivetrain_description?: string | null
@@ -208,7 +488,64 @@ export type Database = {
           vin?: string
           year?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "listings_dealer_id_fkey"
+            columns: ["dealer_id"]
+            isOneToOne: false
+            referencedRelation: "dealers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      messages: {
+        Row: {
+          body: string
+          conversation_id: string
+          created_at: string
+          id: string
+          read_at: string | null
+          sender_profile_id: string
+        }
+        Insert: {
+          body: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          sender_profile_id: string
+        }
+        Update: {
+          body?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          sender_profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversation_summaries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_sender_profile_id_fkey"
+            columns: ["sender_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       postal_codes: {
         Row: {
@@ -425,21 +762,87 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      conversation_summaries: {
+        Row: {
+          buyer_name: string | null
+          buyer_profile_id: string | null
+          created_at: string | null
+          dealer_id: string | null
+          id: string | null
+          latest_message_body: string | null
+          latest_message_created_at: string | null
+          latest_message_sender_id: string | null
+          listing_id: string | null
+          listing_make: string | null
+          listing_model: string | null
+          listing_year: string | null
+          seller_name: string | null
+          seller_profile_id: string | null
+          updated_at: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversations_buyer_profile_id_fkey"
+            columns: ["buyer_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversations_dealer_id_fkey"
+            columns: ["dealer_id"]
+            isOneToOne: false
+            referencedRelation: "dealers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversations_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversations_seller_profile_id_fkey"
+            columns: ["seller_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_sender_profile_id_fkey"
+            columns: ["latest_message_sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       calculate_distance: {
         Args: { lat1: number; lat2: number; lon1: number; lon2: number }
         Returns: number
       }
+      create_appointment_with_steps: {
+        Args: {
+          p_consumer_profile_id: string
+          p_dealer_id: string
+          p_dealer_profile_id: string
+          p_listing_id: string
+        }
+        Returns: string
+      }
       get_listings_within_radius: {
         Args: { center_lat: number; center_lon: number; radius_km: number }
         Returns: {
+          body_type: string | null
           city: string | null
           color: string
           condition: string
           country: string | null
           created_at: string | null
+          dealer_id: string | null
           description: string | null
           drivetrain: string
           drivetrain_description: string | null
@@ -470,6 +873,15 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      get_or_create_conversation: {
+        Args: {
+          p_buyer_profile_id: string
+          p_dealer_id?: string
+          p_listing_id?: string
+          p_seller_profile_id: string
+        }
+        Returns: string
       }
     }
     Enums: {
