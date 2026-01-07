@@ -2,9 +2,8 @@
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { MessageSquare, Calendar, MapPin, Gauge, Fuel, Settings, ArrowLeft, Heart, Share2, CheckCircle2, Car, Shield, User, ChevronLeft, ChevronRight } from 'lucide-react';
+import { MessageSquare, Calendar, MapPin, Gauge, Fuel, Settings, ArrowLeft, Heart, Share2, CheckCircle2, Car, Shield, User, ChevronLeft, ChevronRight, Cog, Palette, Drivetrain, Eye, Bookmark, Clock } from 'lucide-react';
 import { Navigation } from '@/components/navigation';
-import { Footer } from '@/components/footer';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Database } from '@/types/supabase';
@@ -14,6 +13,8 @@ import { useRouter } from 'next/navigation';
 import ImageGalleryModal from '@/components/image-gallery-modal';
 import { themes } from '@/lib/themes';
 import { useTheme } from 'next-themes';
+import { recordListingView } from '@/lib/listing-views';
+import { Footer } from '@/components/footer';
 
 type Listing = Database['public']['Tables']['listings']['Row'];
 type Dealer = Database['public']['Tables']['dealers']['Row'];
@@ -22,6 +23,15 @@ interface VehicleDetailsPageProps {
   params: {
     listingId: string;
   };
+}
+
+// Single source of truth for navbar height
+const NAVBAR_HEIGHT = 96;
+
+// Helper function for title case formatting
+function formatTitleCase(value?: string | null): string {
+  if (!value) return 'N/A';
+  return value.toLowerCase().replace(/\b\w/g, l => l.toUpperCase());
 }
 
 export default function VehicleDetailsPage({ params }: VehicleDetailsPageProps) {
@@ -36,8 +46,11 @@ export default function VehicleDetailsPage({ params }: VehicleDetailsPageProps) 
   const [saved, setSaved] = useState(false);
   const [savingState, setSavingState] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [isHoveringButton, setIsHoveringButton] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
+
     async function fetchListingDetails() {
       try {
         const { data, error } = await supabase
@@ -47,6 +60,8 @@ export default function VehicleDetailsPage({ params }: VehicleDetailsPageProps) 
           .single();
 
         if (error) throw error;
+        if (cancelled) return;
+        
         setListing(data);
 
         // Fetch dealer info if seller_type is dealer
@@ -57,6 +72,7 @@ export default function VehicleDetailsPage({ params }: VehicleDetailsPageProps) 
             .eq('id', data.dealer_id)
             .single();
           
+          if (cancelled) return;
           if (dealerData) setDealer(dealerData);
         }
 
@@ -67,6 +83,8 @@ export default function VehicleDetailsPage({ params }: VehicleDetailsPageProps) 
           .eq('listing_id', params.listingId)
           .order('sort_order', { ascending: true });
 
+        if (cancelled) return;
+        
         if (vehicleImages && vehicleImages.length > 0) {
           const imageUrls = vehicleImages.map(img => 
             supabase.storage.from('vehicle-images').getPublicUrl(img.path).data.publicUrl
@@ -76,6 +94,8 @@ export default function VehicleDetailsPage({ params }: VehicleDetailsPageProps) 
 
         // Check if vehicle is saved by current user
         const { data: { user } } = await supabase.auth.getUser();
+        if (cancelled) return;
+        
         if (user) {
           const { data: savedVehicle } = await supabase
             .from('saved_vehicles')
@@ -84,16 +104,27 @@ export default function VehicleDetailsPage({ params }: VehicleDetailsPageProps) 
             .eq('listing_id', params.listingId)
             .single();
           
+          if (cancelled) return;
           setSaved(!!savedVehicle);
+          
+          recordListingView(params.listingId, user.id);
+        } else {
+          recordListingView(params.listingId);
         }
       } catch (error) {
         console.error('Error fetching listing:', error);
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     }
 
     fetchListingDetails();
+
+    return () => {
+      cancelled = true;
+    };
   }, [params.listingId]);
 
   if (loading) {
@@ -112,7 +143,15 @@ export default function VehicleDetailsPage({ params }: VehicleDetailsPageProps) 
     );
   }
 
-  const vehicleTitle = listing.title || `${listing.year} ${listing.make} ${listing.model}`;
+  const formatBrand = (brand: string) => {
+    return brand.charAt(0).toUpperCase() + brand.slice(1).toLowerCase();
+  };
+
+  // Create title without trim
+  const vehicleTitle = `${listing.year} ${formatBrand(listing.make)} ${listing.model}`;
+  
+  // Extract trim as separate value
+  const vehicleTrim = listing.trim || null;
 
   const nextImage = () => {
     setCurrentImageIndex((prev) => (prev + 1) % images.length);
@@ -136,9 +175,18 @@ export default function VehicleDetailsPage({ params }: VehicleDetailsPageProps) 
     }
 
     setSavingState(true);
+    const previousSavedState = saved;
+    setSaved(!saved);
+    
+    if (listing) {
+      setListing({
+        ...listing,
+        saves_count: saved ? (listing.saves_count || 1) - 1 : (listing.saves_count || 0) + 1
+      });
+    }
 
     try {
-      if (saved) {
+      if (previousSavedState) {
         const { error } = await supabase
           .from("saved_vehicles")
           .delete()
@@ -146,10 +194,7 @@ export default function VehicleDetailsPage({ params }: VehicleDetailsPageProps) 
           .eq("listing_id", params.listingId);
 
         if (error) throw error;
-
-        setSaved(false);
       } else {
-        // Add to saved vehicles
         const { error } = await supabase
           .from("saved_vehicles")
           .insert({
@@ -158,11 +203,18 @@ export default function VehicleDetailsPage({ params }: VehicleDetailsPageProps) 
           });
 
         if (error) throw error;
-
-        setSaved(true);
       }
     } catch (error) {
       console.error("Error saving vehicle:", error);
+      setSaved(previousSavedState);
+      
+      if (listing) {
+        setListing({
+          ...listing,
+          saves_count: listing.saves_count || 0
+        });
+      }
+      
       alert("Failed to save vehicle");
     } finally {
       setSavingState(false);
@@ -264,7 +316,7 @@ export default function VehicleDetailsPage({ params }: VehicleDetailsPageProps) 
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: activeTheme.bg.primary }}>
       <Navigation />
       
-      <main className="flex-1 relative pt-24">
+      <main className="flex-1 relative" style={{ paddingTop: NAVBAR_HEIGHT }}>
           {/* Content Container */}
           <div className="max-w-7xl mx-auto px-6 lg:px-12 py-8">
             {/* Back Navigation */}
@@ -294,21 +346,65 @@ export default function VehicleDetailsPage({ params }: VehicleDetailsPageProps) 
                   }}
                 >
                   {images && images.length > 0 ? (
-                    <img
-                      src={images[0]}
-                      alt={vehicleTitle}
-                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
+                    <>
+                      <img
+                        src={images[currentImageIndex]}
+                        alt={vehicleTitle}
+                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                      
+                      {/* Hover Text Overlay with Blur */}
+                      <div className={cn(
+                        "absolute inset-0 flex items-center justify-center bg-black/30 backdrop-blur-sm transition-opacity duration-300 z-10 pointer-events-none",
+                        isHoveringButton ? "opacity-0" : "opacity-0 group-hover:opacity-100"
+                      )}>
+                        <span className="text-white text-sm font-medium tracking-wide">
+                          View Photos
+                        </span>
+                      </div>
+                    </>
                   ) : (
                     <div className="w-full h-full flex items-center justify-center" style={{ color: activeTheme.text.secondary }}>
                       <Car className="w-24 h-24 opacity-20" />
                     </div>
                   )}
                   
+                  {/* Navigation Buttons */}
+                  {images && images.length > 1 && (
+                    <>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setCurrentImageIndex((prev) => 
+                            prev === 0 ? images.length - 1 : prev - 1
+                          );
+                        }}
+                        onMouseEnter={() => setIsHoveringButton(true)}
+                        onMouseLeave={() => setIsHoveringButton(false)}
+                        className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 backdrop-blur-sm text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/80 z-20"
+                      >
+                        <ChevronLeft className="w-6 h-6" />
+                      </button>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setCurrentImageIndex((prev) => 
+                            prev === images.length - 1 ? 0 : prev + 1
+                          );
+                        }}
+                        onMouseEnter={() => setIsHoveringButton(true)}
+                        onMouseLeave={() => setIsHoveringButton(false)}
+                        className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 backdrop-blur-sm text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/80 z-20"
+                      >
+                        <ChevronRight className="w-6 h-6" />
+                      </button>
+                    </>
+                  )}
+                  
                   {/* Image Counter Badge */}
                   {images && images.length > 1 && (
-                    <div className="absolute bottom-4 right-4 px-4 py-2 rounded-full bg-black/60 backdrop-blur-sm text-white text-sm font-medium">
-                      1 / {images.length}
+                    <div className="absolute bottom-4 right-4 px-4 py-2 rounded-full bg-black/60 backdrop-blur-sm text-white text-sm font-medium z-20">
+                      {currentImageIndex + 1} / {images.length}
                     </div>
                   )}
                 </div>
@@ -343,9 +439,14 @@ export default function VehicleDetailsPage({ params }: VehicleDetailsPageProps) 
                   {/* Title with Actions */}
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex-1">
-                      <h1 className="text-3xl md:text-4xl lg:text-5xl font-light tracking-tight mb-4 text-black dark:text-white">
+                      <h1 className="text-3xl md:text-4xl lg:text-5xl font-light tracking-tight mb-2 text-black dark:text-white">
                         {vehicleTitle}
                       </h1>
+                      {vehicleTrim && (
+                        <p className="text-lg md:text-xl font-light text-zinc-600 dark:text-zinc-400">
+                          {vehicleTrim}
+                        </p>
+                      )}
                     </div>
 
                     {/* Action Buttons */}
@@ -370,6 +471,18 @@ export default function VehicleDetailsPage({ params }: VehicleDetailsPageProps) 
                     ${listing.price?.toLocaleString() || 'N/A'}
                   </p>
                 </div>
+
+              {/* Description */}
+              {listing.description && (
+                <div>
+                  <h2 className="text-2xl font-light mb-6 bg-gradient-to-r from-red-500 to-yellow-500 bg-clip-text text-transparent">
+                    Description
+                  </h2>
+                  <p className="leading-relaxed" style={{ color: activeTheme.text.secondary }}>
+                    {listing.description}
+                  </p>
+                </div>
+              )}
 
               {/* Overview Section */}
               <div>
@@ -423,7 +536,7 @@ export default function VehicleDetailsPage({ params }: VehicleDetailsPageProps) 
                     <Car className="w-5 h-5" style={{ color: activeTheme.text.secondary }} />
                     <div>
                       <p className="text-xs" style={{ color: activeTheme.text.secondary }}>Body Type</p>
-                      <p className="text-sm font-medium capitalize" style={{ color: activeTheme.text.primary }}>{listing.body_type || 'N/A'}</p>
+                      <p className="text-sm font-medium" style={{ color: activeTheme.text.primary }}>{listing.body_type || 'N/A'}</p>
                     </div>
                   </div>
 
@@ -436,6 +549,74 @@ export default function VehicleDetailsPage({ params }: VehicleDetailsPageProps) 
                         {listing.city && listing.province 
                           ? `${listing.city}, ${listing.province}`
                           : listing.postal_code || 'Location not specified'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Engine */}
+                  <div className="flex items-center gap-3 p-4 rounded-xl border" style={{ backgroundColor: activeTheme.bg.card, borderColor: activeTheme.border.default }}>
+                    <Cog className="w-5 h-5" style={{ color: activeTheme.text.secondary }} />
+                    <div>
+                      <p className="text-xs" style={{ color: activeTheme.text.secondary }}>Engine</p>
+                      <p className="text-sm font-medium" style={{ color: activeTheme.text.primary }}>
+                        {listing.engine || 'N/A'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Color */}
+                  <div className="flex items-center gap-3 p-4 rounded-xl border" style={{ backgroundColor: activeTheme.bg.card, borderColor: activeTheme.border.default }}>
+                    <Palette className="w-5 h-5" style={{ color: activeTheme.text.secondary }} />
+                    <div>
+                      <p className="text-xs" style={{ color: activeTheme.text.secondary }}>Color</p>
+                      <p className="text-sm font-medium" style={{ color: activeTheme.text.primary }}>
+                        {listing.color || 'N/A'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Drivetrain */}
+                  <div className="flex items-center gap-3 p-4 rounded-xl border" style={{ backgroundColor: activeTheme.bg.card, borderColor: activeTheme.border.default }}>
+                    <Settings className="w-5 h-5" style={{ color: activeTheme.text.secondary }} />
+                    <div>
+                      <p className="text-xs" style={{ color: activeTheme.text.secondary }}>Drivetrain</p>
+                      <p className="text-sm font-medium" style={{ color: activeTheme.text.primary }}>
+                        {formatTitleCase(listing.drivetrain)}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Condition */}
+                  <div className="flex items-center gap-3 p-4 rounded-xl border" style={{ backgroundColor: activeTheme.bg.card, borderColor: activeTheme.border.default }}>
+                    <CheckCircle2 className="w-5 h-5" style={{ color: activeTheme.text.secondary }} />
+                    <div>
+                      <p className="text-xs" style={{ color: activeTheme.text.secondary }}>Condition</p>
+                      <p className="text-sm font-medium" style={{ color: activeTheme.text.primary }}>
+                        {listing.condition || 'N/A'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* VIN */}
+                  {listing.vin && (
+                    <div className="flex items-center gap-3 p-4 rounded-xl border" style={{ backgroundColor: activeTheme.bg.card, borderColor: activeTheme.border.default }}>
+                      <Shield className="w-5 h-5" style={{ color: activeTheme.text.secondary }} />
+                      <div>
+                        <p className="text-xs" style={{ color: activeTheme.text.secondary }}>VIN</p>
+                        <p className="text-sm font-medium" style={{ color: activeTheme.text.primary }}>
+                          {listing.vin}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Status */}
+                  <div className="flex items-center gap-3 p-4 rounded-xl border" style={{ backgroundColor: activeTheme.bg.card, borderColor: activeTheme.border.default }}>
+                    <User className="w-5 h-5" style={{ color: activeTheme.text.secondary }} />
+                    <div>
+                      <p className="text-xs" style={{ color: activeTheme.text.secondary }}>Status</p>
+                      <p className="text-sm font-medium" style={{ color: activeTheme.text.primary }}>
+                        {listing.status || 'Available'}
                       </p>
                     </div>
                   </div>
@@ -452,7 +633,7 @@ export default function VehicleDetailsPage({ params }: VehicleDetailsPageProps) 
               {/* Description */}
               {listing.description && (
                 <div>
-                  <h2 className="text-2xl font-light mb-4 bg-gradient-to-r from-red-500 to-yellow-500 bg-clip-text text-transparent">
+                  <h2 className="text-2xl font-light mb-6 bg-gradient-to-r from-red-500 to-yellow-500 bg-clip-text text-transparent">
                     Description
                   </h2>
                   <p className="leading-relaxed" style={{ color: activeTheme.text.secondary }}>
@@ -460,55 +641,6 @@ export default function VehicleDetailsPage({ params }: VehicleDetailsPageProps) 
                   </p>
                 </div>
               )}
-
-              {/* Features */}
-              <div>
-                <h2 className="text-2xl font-light mb-6 bg-gradient-to-r from-red-500 to-yellow-500 bg-clip-text text-transparent">
-                  Features
-                </h2>
-                
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <div className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 flex-shrink-0" style={{ color: activeTheme.text.brand }} />
-                    <span className="text-sm" style={{ color: activeTheme.text.primary }}>M xDrive</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 flex-shrink-0" style={{ color: activeTheme.text.brand }} />
-                    <span className="text-sm" style={{ color: activeTheme.text.primary }}>Carbon Fiber Roof</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 flex-shrink-0" style={{ color: activeTheme.text.brand }} />
-                    <span className="text-sm" style={{ color: activeTheme.text.primary }}>Harman Kardon</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 flex-shrink-0" style={{ color: activeTheme.text.brand }} />
-                    <span className="text-sm" style={{ color: activeTheme.text.primary }}>Adaptive M Suspension</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Additional Details */}
-              <div>
-                <h2 className="text-2xl font-light mb-6 bg-gradient-to-r from-red-500 to-yellow-500 bg-clip-text text-transparent">
-                  Additional Details
-                </h2>
-                <div className="grid grid-cols-2 gap-6 text-sm">
-                  <div>
-                    <p className="mb-1" style={{ color: activeTheme.text.secondary }}>Exterior Color</p>
-                    <p className="font-medium" style={{ color: activeTheme.text.primary }}>{listing.color || 'N/A'}</p>
-                  </div>
-                  <div>
-                    <p className="mb-1" style={{ color: activeTheme.text.secondary }}>Interior Color</p>
-                    <p className="font-medium" style={{ color: activeTheme.text.primary }}>N/A</p>
-                  </div>
-                  {listing.vin && (
-                    <div className="col-span-2">
-                      <p className="mb-1" style={{ color: activeTheme.text.secondary }}>VIN</p>
-                      <p className="font-mono text-xs" style={{ color: activeTheme.text.primary }}>{listing.vin}</p>
-                    </div>
-                  )}
-                </div>
-              </div>
             </div>
 
             {/* Right Column - Seller Information (4/12 width) */}
@@ -574,7 +706,7 @@ export default function VehicleDetailsPage({ params }: VehicleDetailsPageProps) 
                     
                     <Button 
                       variant="outline" 
-                      className="w-full rounded-xl h-12"
+                      className="w-full rounded-xl h-12 hover:bg-transparent"
                       style={{ 
                         borderColor: activeTheme.border.default,
                         color: activeTheme.text.primary
@@ -600,8 +732,43 @@ export default function VehicleDetailsPage({ params }: VehicleDetailsPageProps) 
                 </div>
 
                 {/* Stats */}
-                <div className="text-sm text-center space-y-1 p-4 rounded-xl" style={{ backgroundColor: activeTheme.bg.secondary, color: activeTheme.text.secondary }}>
-                  <p>1 views · 0 saves</p>
+                {((listing.views_count && listing.views_count >= 1) || (listing.saves_count && listing.saves_count >= 1)) && (
+                  <div className="text-sm text-center space-y-1 p-4 rounded-xl" style={{ backgroundColor: activeTheme.bg.secondary, color: activeTheme.text.secondary }}>
+                    <div className="flex items-center justify-center gap-3">
+                      {listing.views_count && listing.views_count >= 1 && (
+                        <div className="flex items-center gap-1.5">
+                          <Eye className="w-4 h-4" />
+                          <span>{listing.views_count} {listing.views_count === 1 ? 'view' : 'views'}</span>
+                        </div>
+                      )}
+                      {listing.saves_count && listing.saves_count >= 1 && (
+                        <div className="flex items-center gap-1.5">
+                          <Bookmark className="w-4 h-4" />
+                          <span>{listing.saves_count} {listing.saves_count === 1 ? 'save' : 'saves'}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Timestamps */}
+                <div className="text-xs space-y-2 p-4 rounded-xl" style={{ backgroundColor: activeTheme.bg.secondary, color: activeTheme.text.tertiary }}>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5" />
+                      <span>Listed</span>
+                    </div>
+                    <span>{new Date(listing.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+                  </div>
+                  {listing.updated_at && listing.updated_at !== listing.created_at && (
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5" />
+                        <span>Updated</span>
+                      </div>
+                      <span>{new Date(listing.updated_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

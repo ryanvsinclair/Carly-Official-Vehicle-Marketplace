@@ -9,6 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { StandardSelect } from "@/components/ui/standard-select";
 import { Loader2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { useTheme } from "next-themes";
+import { themes } from "@/lib/themes";
 
 interface VinDecoderModalProps {
   open: boolean;
@@ -35,6 +37,8 @@ interface EditableFields {
 }
 
 export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecoderModalProps) {
+  const { theme } = useTheme();
+  const [mounted, setMounted] = useState(false);
   const [vin, setVin] = useState("");
   const [hasInteracted, setHasInteracted] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -55,6 +59,16 @@ export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecod
     transmissionLocked: false,
     drivetrainLocked: false
   });
+
+  useState(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) {
+    return null;
+  }
+
+  const currentTheme = theme === 'dark' ? themes.dark : themes.light;
 
   const normalizeTransmission = (fullDescription: string): 'automatic' | 'manual' | 'cvt' | '' => {
     if (!fullDescription || fullDescription.trim() === '') {
@@ -328,15 +342,21 @@ export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecod
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto backdrop-blur-2xl bg-white/70 dark:bg-zinc-900/90 border-white/20 dark:border-white/10">
+      <DialogContent 
+        className="max-w-4xl max-h-[90vh] overflow-y-auto backdrop-blur-2xl border"
+        style={{
+          backgroundColor: currentTheme.bg.card,
+          borderColor: currentTheme.border.default
+        }}
+      >
           <div className="flex items-center gap-3">
             <input
               type="text"
               className="flex-1 px-4 py-3 rounded-lg transition-all duration-150"
               style={{
-                background: 'rgba(255, 255, 255, 0.04)',
-                border: '1px solid rgba(255, 255, 255, 0.12)',
-                color: 'white',
+                backgroundColor: currentTheme.bg.secondary,
+                border: `1px solid ${currentTheme.border.default}`,
+                color: currentTheme.text.primary,
                 fontSize: '0.95rem',
                 outline: 'none'
               }}
@@ -350,33 +370,31 @@ export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecod
               onChange={(e) => setVin(e.target.value.toUpperCase())}
               maxLength={17}
               onKeyDown={(e) => {
-                e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.28)';
+                e.currentTarget.style.borderColor = currentTheme.border.accent;
               }}
               onBlur={(e) => {
-                e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.12)';
+                e.currentTarget.style.borderColor = currentTheme.border.default;
               }}
             />
             <button
               onClick={decodeVin}
               disabled={loading || vin.length !== 17}
-              className="px-6 py-3 rounded-full font-medium text-white transition-all duration-150"
+              className="px-6 py-3 rounded-full font-medium transition-all duration-150"
               style={{
-                background: 'rgba(255, 255, 255, 0.08)',
-                backdropFilter: 'blur(10px)',
-                WebkitBackdropFilter: 'blur(10px)',
-                border: '1px solid rgba(255, 255, 255, 0.18)',
-                boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 10px 28px rgba(0, 0, 0, 0.45)',
+                backgroundColor: currentTheme.badge.bg,
+                color: currentTheme.badge.text,
+                border: `1px solid ${currentTheme.border.default}`,
                 opacity: (loading || vin.length !== 17) ? 0.5 : 1,
                 cursor: (loading || vin.length !== 17) ? 'not-allowed' : 'pointer'
               }}
               onMouseEnter={(e) => {
                 if (!loading && vin.length === 17) {
-                  e.currentTarget.style.background = 'rgba(255, 255, 255, 0.12)';
+                  e.currentTarget.style.opacity = '0.9';
                   e.currentTarget.style.transform = 'translateY(-1px)';
                 }
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.background = 'rgba(255, 255, 255, 0.08)';
+                e.currentTarget.style.opacity = '1';
                 e.currentTarget.style.transform = 'translateY(0)';
               }}
               onMouseDown={(e) => {
@@ -395,74 +413,132 @@ export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecod
           </div>
 
           {error && (
-            <div className="p-4 rounded-lg bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400">
+            <div 
+              className="p-4 rounded-lg border"
+              style={{
+                backgroundColor: theme === 'dark' ? 'rgba(220, 38, 38, 0.1)' : 'rgba(220, 38, 38, 0.05)',
+                borderColor: theme === 'dark' ? 'rgba(220, 38, 38, 0.2)' : 'rgba(220, 38, 38, 0.1)',
+                color: currentTheme.text.brand
+              }}
+            >
               {error}
             </div>
           )}
 
           {vehicleData && (
-            <Card className="p-6 backdrop-blur-xl bg-white/60 dark:bg-zinc-800/60 border-white/30 dark:border-white/10">
-              <h3 className="text-xl font-semibold mb-4 bg-gradient-to-r from-red-600 to-yellow-600 bg-clip-text text-transparent">
+            <Card 
+              className="p-6 backdrop-blur-xl border"
+              style={{
+                backgroundColor: currentTheme.bg.card,
+                borderColor: currentTheme.border.default
+              }}
+            >
+              <h3 
+                className="text-xl font-semibold mb-4"
+                style={{ color: currentTheme.text.brand }}
+              >
                 Decoded Vehicle Information
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
                 {Object.entries(vehicleData).map(([key, value]) => (
                   <div
                     key={key}
-                    className="p-3 rounded-lg bg-white/40 dark:bg-zinc-900/40 border border-white/20 dark:border-white/5"
+                    className="p-3 rounded-lg border"
+                    style={{
+                      backgroundColor: currentTheme.bg.secondary,
+                      borderColor: currentTheme.border.default
+                    }}
                   >
-                    <div className="text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400 mb-1">
+                    <div 
+                      className="text-xs uppercase tracking-wide mb-1"
+                      style={{ color: currentTheme.text.secondary }}
+                    >
                       {key}
                     </div>
-                    <div className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                    <div 
+                      className="text-sm font-medium"
+                      style={{ color: currentTheme.text.primary }}
+                    >
                       {value}
                     </div>
                   </div>
                 ))}
               </div>
               
-              <div className="space-y-4 border-t border-white/20 dark:border-white/10 pt-6">
-                <h4 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100 mb-4">
+              <div 
+                className="space-y-4 border-t pt-6"
+                style={{ borderColor: currentTheme.border.default }}
+              >
+                <h4 
+                  className="text-lg font-semibold mb-4"
+                  style={{ color: currentTheme.text.primary }}
+                >
                   Required Fields
                 </h4>
                 
                 <div>
-                  <label className="text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400 mb-2 block">
+                  <label 
+                    className="text-xs uppercase tracking-wide mb-2 block"
+                    style={{ color: currentTheme.text.secondary }}
+                  >
                     Title (Required) *
                   </label>
                   <Input
                     placeholder="Enter vehicle title"
                     value={editableFields.title}
                     onChange={(e) => setEditableFields(prev => ({ ...prev, title: e.target.value }))}
-                    className="backdrop-blur-xl bg-white/60 dark:bg-zinc-800/60 border-white/30 dark:border-white/10"
+                    style={{
+                      backgroundColor: currentTheme.bg.secondary,
+                      borderColor: currentTheme.border.default,
+                      color: currentTheme.text.primary
+                    }}
                   />
                 </div>
 
                 <div>
-                  <label className="text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400 mb-2 block">
+                  <label 
+                    className="text-xs uppercase tracking-wide mb-2 block"
+                    style={{ color: currentTheme.text.secondary }}
+                  >
                     Trim (Required) *
                   </label>
                   <Input
                     placeholder="Enter trim level"
                     value={editableFields.trim}
                     onChange={(e) => setEditableFields(prev => ({ ...prev, trim: e.target.value }))}
-                    className="backdrop-blur-xl bg-white/60 dark:bg-zinc-800/60 border-white/30 dark:border-white/10"
+                    style={{
+                      backgroundColor: currentTheme.bg.secondary,
+                      borderColor: currentTheme.border.default,
+                      color: currentTheme.text.primary
+                    }}
                   />
                 </div>
 
                 <div>
-                  <label className="text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400 mb-2 block">
+                  <label 
+                    className="text-xs uppercase tracking-wide mb-2 block"
+                    style={{ color: currentTheme.text.secondary }}
+                  >
                     VIN *
                   </label>
                   <Input
                     value={vin}
                     disabled
-                    className="backdrop-blur-xl bg-white/40 dark:bg-zinc-800/40 border-white/20 dark:border-white/5 cursor-not-allowed"
+                    style={{
+                      backgroundColor: currentTheme.bg.secondary,
+                      borderColor: currentTheme.border.default,
+                      color: currentTheme.text.muted,
+                      cursor: 'not-allowed',
+                      opacity: 0.6
+                    }}
                   />
                 </div>
 
                 <div>
-                  <label className="text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400 mb-2 block">
+                  <label 
+                    className="text-xs uppercase tracking-wide mb-2 block"
+                    style={{ color: currentTheme.text.secondary }}
+                  >
                     Kilometers (Required) *
                   </label>
                   <Input
@@ -470,12 +546,19 @@ export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecod
                     placeholder="Enter kilometers"
                     value={mileage}
                     onChange={(e) => setMileage(e.target.value)}
-                    className="backdrop-blur-xl bg-white/60 dark:bg-zinc-800/60 border-white/30 dark:border-white/10"
+                    style={{
+                      backgroundColor: currentTheme.bg.secondary,
+                      borderColor: currentTheme.border.default,
+                      color: currentTheme.text.primary
+                    }}
                   />
                 </div>
 
                 <div>
-                  <label className="text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400 mb-2 block">
+                  <label 
+                    className="text-xs uppercase tracking-wide mb-2 block"
+                    style={{ color: currentTheme.text.secondary }}
+                  >
                     Transmission (Required) *
                   </label>
                   {editableFields.transmissionLocked ? (
@@ -483,10 +566,19 @@ export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecod
                       <Input
                         value={editableFields.transmission.charAt(0).toUpperCase() + editableFields.transmission.slice(1)}
                         disabled
-                        className="backdrop-blur-xl bg-white/40 dark:bg-zinc-800/40 border-white/20 dark:border-white/5 cursor-not-allowed"
+                        style={{
+                          backgroundColor: currentTheme.bg.secondary,
+                          borderColor: currentTheme.border.default,
+                          color: currentTheme.text.muted,
+                          cursor: 'not-allowed',
+                          opacity: 0.6
+                        }}
                       />
                       {editableFields.transmissionDescription && (
-                        <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+                        <p 
+                          className="text-xs mt-1"
+                          style={{ color: currentTheme.text.secondary }}
+                        >
                           {editableFields.transmissionDescription}
                         </p>
                       )}
@@ -510,7 +602,10 @@ export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecod
                 </div>
 
                 <div>
-                  <label className="text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400 mb-2 block">
+                  <label 
+                    className="text-xs uppercase tracking-wide mb-2 block"
+                    style={{ color: currentTheme.text.secondary }}
+                  >
                     Drivetrain (Required) *
                   </label>
                   {editableFields.drivetrainLocked ? (
@@ -518,10 +613,19 @@ export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecod
                       <Input
                         value={editableFields.drivetrain.toUpperCase()}
                         disabled
-                        className="backdrop-blur-xl bg-white/40 dark:bg-zinc-800/40 border-white/20 dark:border-white/5 cursor-not-allowed"
+                        style={{
+                          backgroundColor: currentTheme.bg.secondary,
+                          borderColor: currentTheme.border.default,
+                          color: currentTheme.text.muted,
+                          cursor: 'not-allowed',
+                          opacity: 0.6
+                        }}
                       />
                       {editableFields.drivetrainDescription && (
-                        <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+                        <p 
+                          className="text-xs mt-1"
+                          style={{ color: currentTheme.text.secondary }}
+                        >
                           {editableFields.drivetrainDescription}
                         </p>
                       )}
@@ -546,7 +650,10 @@ export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecod
                 </div>
 
                 <div>
-                  <label className="text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400 mb-2 block">
+                  <label 
+                    className="text-xs uppercase tracking-wide mb-2 block"
+                    style={{ color: currentTheme.text.secondary }}
+                  >
                     Fuel Type (Required) *
                   </label>
                   <StandardSelect
@@ -565,63 +672,171 @@ export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecod
                 </div>
 
                 <div>
-                  <label className="text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400 mb-2 block">
+                  <label 
+                    className="text-xs uppercase tracking-wide mb-3 block"
+                    style={{ color: currentTheme.text.secondary }}
+                  >
                     Color (Required) *
                   </label>
+                  
+                  {/* Preset Color Grid */}
                   <div className="space-y-3">
-                    <StandardSelect
-                      value={["black", "white", "silver", "gray", "red", "blue", "green", "yellow", "orange", "brown", "beige", "gold", "purple"].includes(editableFields.color) ? editableFields.color : "custom"}
-                      onValueChange={(value) => {
-                        if (value !== "custom") {
-                          setEditableFields(prev => ({ ...prev, color: value }));
-                        }
-                      }}
-                      placeholder="Select a standard color"
-                      options={[
-                        { value: "black", label: "Black" },
-                        { value: "white", label: "White" },
-                        { value: "silver", label: "Silver" },
-                        { value: "gray", label: "Gray" },
-                        { value: "red", label: "Red" },
-                        { value: "blue", label: "Blue" },
-                        { value: "green", label: "Green" },
-                        { value: "yellow", label: "Yellow" },
-                        { value: "orange", label: "Orange" },
-                        { value: "brown", label: "Brown" },
-                        { value: "beige", label: "Beige" },
-                        { value: "gold", label: "Gold" },
-                        { value: "purple", label: "Purple" },
-                        { value: "custom", label: "Custom Color" }
-                      ]}
-                    />
+                    <div className="grid grid-cols-12 gap-2">
+                      {[
+                        { name: 'Red', value: '#DC2626' },
+                        { name: 'Orange', value: '#EA580C' },
+                        { name: 'Yellow', value: '#EAB308' },
+                        { name: 'Green', value: '#16A34A' },
+                        { name: 'Blue', value: '#2563EB' },
+                        { name: 'Purple', value: '#9333EA' },
+                        { name: 'Brown', value: '#92400E' },
+                        { name: 'Gold', value: '#D97706' },
+                        { name: 'Silver', value: '#D1D5DB' },
+                        { name: 'White', value: '#FFFFFF' },
+                        { name: 'Black', value: '#000000' },
+                        { name: 'Grey', value: '#6B7280' }
+                      ].map((color) => {
+                        const isSelected = editableFields.color?.toLowerCase() === color.name.toLowerCase() || 
+                                          editableFields.color?.toUpperCase() === color.value.toUpperCase();
+                        return (
+                          <button
+                            key={color.name}
+                            type="button"
+                            onClick={() => setEditableFields(prev => ({ ...prev, color: color.name.toLowerCase() }))}
+                            className="relative group"
+                            title={color.name}
+                          >
+                            <div 
+                              className={`w-8 h-8 rounded-full cursor-pointer transition-all ${
+                                isSelected 
+                                  ? 'ring-4 scale-110' 
+                                  : 'ring-2 hover:scale-105'
+                              }`}
+                              style={{ 
+                                backgroundColor: color.value,
+                                boxShadow: ['White', 'Silver'].includes(color.name) ? 'inset 0 0 0 1px rgba(0,0,0,0.1)' : undefined,
+                                borderColor: isSelected ? currentTheme.border.accent : currentTheme.border.default
+                              }}
+                            >
+                              {isSelected && (
+                                <div className="absolute inset-0 flex items-center justify-center">
+                                  <svg 
+                                    className="w-5 h-5 drop-shadow-lg" 
+                                    fill="currentColor" 
+                                    viewBox="0 0 20 20"
+                                    style={{ color: currentTheme.badge.text }}
+                                  >
+                                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                  </svg>
+                                </div>
+                              )}
+                            </div>
+                            <span 
+                              className="text-xs absolute -bottom-5 left-1/2 -translate-x-1/2 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity"
+                              style={{ color: currentTheme.text.secondary }}
+                            >
+                              {color.name}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
                     
-                    {!["black", "white", "silver", "gray", "red", "blue", "green", "yellow", "orange", "brown", "beige", "gold", "purple"].includes(editableFields.color) && (
-                      <div className="flex items-center gap-3 p-3 rounded-lg bg-white/40 dark:bg-zinc-900/40 border border-white/20 dark:border-white/5">
-                        <label className="text-sm text-zinc-600 dark:text-zinc-300">
-                          Pick Custom Color:
-                        </label>
+                    {/* Custom Color Picker */}
+                    <div 
+                      className="pt-4 border-t"
+                      style={{ borderColor: currentTheme.border.default }}
+                    >
+                      <label 
+                        className="text-xs uppercase tracking-wide mb-2 block"
+                        style={{ color: currentTheme.text.secondary }}
+                      >
+                        Or Choose Custom Color
+                      </label>
+                      <div 
+                        className="flex items-center gap-3 p-3 rounded-lg border"
+                        style={{
+                          backgroundColor: currentTheme.bg.secondary,
+                          borderColor: currentTheme.border.default
+                        }}
+                      >
                         <input
                           type="color"
-                          value={editableFields.color}
+                          value={['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'brown', 'gold', 'silver', 'white', 'black', 'grey'].includes(editableFields.color?.toLowerCase() || '') 
+                            ? '#000000' 
+                            : editableFields.color?.startsWith('#') 
+                              ? editableFields.color 
+                              : '#000000'}
                           onChange={(e) => setEditableFields(prev => ({ ...prev, color: e.target.value }))}
-                          className="w-12 h-12 rounded cursor-pointer border-2 border-white/30 dark:border-white/10"
+                          className="w-16 h-16 rounded-lg cursor-pointer border-2"
+                          style={{ borderColor: currentTheme.border.default }}
                         />
-                        <div className="flex flex-col">
-                          <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                            Selected: {editableFields.color}
+                        <div className="flex flex-col gap-1">
+                          <span 
+                            className="text-sm font-medium"
+                            style={{ color: currentTheme.text.primary }}
+                          >
+                            Custom Color Picker
+                          </span>
+                          <span 
+                            className="text-xs"
+                            style={{ color: currentTheme.text.secondary }}
+                          >
+                            {editableFields.color?.startsWith('#') ? editableFields.color.toUpperCase() : 'Select a color'}
                           </span>
                         </div>
                       </div>
-                    )}
+                    </div>
                     
-                    <div className="flex items-center gap-2 p-3 rounded-lg bg-white/40 dark:bg-zinc-900/40 border border-white/20 dark:border-white/5">
+                    {/* Current Selection Preview */}
+                    <div 
+                      className="flex items-center gap-3 p-3 rounded-lg border"
+                      style={{
+                        backgroundColor: currentTheme.bg.hover,
+                        borderColor: currentTheme.border.default
+                      }}
+                    >
                       <div 
-                        className="w-8 h-8 rounded border-2 border-white/30 dark:border-white/10"
-                        style={{ backgroundColor: editableFields.color }}
+                        className="w-12 h-12 rounded-lg border-2 shadow-md"
+                        style={{ 
+                          borderColor: currentTheme.border.default,
+                          backgroundColor: (() => {
+                            const colorMap: Record<string, string> = {
+                              'red': '#DC2626',
+                              'orange': '#EA580C',
+                              'yellow': '#EAB308',
+                              'green': '#16A34A',
+                              'blue': '#2563EB',
+                              'purple': '#9333EA',
+                              'brown': '#92400E',
+                              'gold': '#D97706',
+                              'silver': '#D1D5DB',
+                              'white': '#FFFFFF',
+                              'black': '#000000',
+                              'grey': '#6B7280'
+                            };
+                            const colorLower = editableFields.color?.toLowerCase() || '';
+                            if (colorMap[colorLower]) {
+                              return colorMap[colorLower];
+                            }
+                            return editableFields.color?.startsWith('#') ? editableFields.color : '#000000';
+                          })()
+                        }}
                       />
-                      <span className="text-sm text-zinc-600 dark:text-zinc-300">
-                        Current Color Preview
-                      </span>
+                      <div className="flex flex-col">
+                        <span 
+                          className="text-xs"
+                          style={{ color: currentTheme.text.secondary }}
+                        >
+                          Selected Color
+                        </span>
+                        <span 
+                          className="text-sm font-semibold capitalize"
+                          style={{ color: currentTheme.text.primary }}
+                        >
+                          {editableFields.color?.startsWith('#') ? `Custom (${editableFields.color.toUpperCase()})` : editableFields.color || 'None'}
+                        </span>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -629,7 +844,12 @@ export function VinDecoderModal({ open, onOpenChange, onVehicleSaved }: VinDecod
                 <Button
                   onClick={handleSave}
                   disabled={!mileage || !editableFields.title || !editableFields.trim || !editableFields.transmission || !editableFields.drivetrain || !editableFields.color || saving}
-                  className="w-full bg-gradient-to-r from-red-600 to-yellow-600 hover:from-indigo-700 hover:to-violet-700"
+                  style={{
+                    backgroundColor: currentTheme.badge.bg,
+                    color: currentTheme.badge.text,
+                    opacity: (!mileage || !editableFields.title || !editableFields.trim || !editableFields.transmission || !editableFields.drivetrain || !editableFields.color || saving) ? 0.5 : 1
+                  }}
+                  className="w-full py-6 text-lg font-semibold rounded-xl transition-all"
                 >
                   {saving ? (
                     <>

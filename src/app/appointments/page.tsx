@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { Calendar, Check, Circle, Car, Clock, MapPin } from "lucide-react";
 import { useTheme } from "next-themes";
+import { themes } from "@/lib/themes";
+import { Footer } from "@/components/footer";
 
 type AppointmentStep = {
   id: string;
@@ -87,7 +89,7 @@ export default function AppointmentsPage() {
       .select(`
         *,
         listing:listings(make, model, year, price),
-        dealer:dealers!appointments_dealer_id_fkey(name)
+        dealer:dealers(name)
       `)
       .or(`consumer_profile_id.eq.${userId},dealer_profile_id.eq.${userId}`)
       .order('created_at', { ascending: false });
@@ -141,24 +143,10 @@ export default function AppointmentsPage() {
     return null;
   }
 
+  const currentTheme = theme === 'dark' ? themes.dark : themes.light;
+
   return (
-    <div className={`min-h-screen relative overflow-hidden ${theme === 'dark' ? 'bg-[#0A0A0A]' : 'bg-gradient-to-br from-stone-50 via-red-50/30 to-yellow-50/40'}`}>
-      {/* Background */}
-      {theme === 'dark' ? (
-        <>
-          <div className="absolute inset-0 bg-gradient-to-br from-red-950/40 via-[#0A0A0A] to-yellow-950/30" />
-          <div className="absolute top-0 left-1/4 w-96 h-96 bg-transparent rounded-full blur-[120px]" />
-          <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-transparent rounded-full blur-[120px]" />
-          <div className="absolute inset-0 opacity-[0.03]" style={{
-            backgroundImage: 'url("data:image/svg+xml,%3Csvg width=\'100\' height=\'100\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'noise\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.9\' numOctaves=\'4\' /%3E%3C/filter%3E%3Crect width=\'100\' height=\'100\' filter=\'url(%23noise)\' /%3E%3C/svg%3E")',
-          }} />
-        </>
-      ) : (
-        <>
-          <div className="absolute top-0 left-1/4 w-96 h-96 bg-transparent rounded-full blur-[100px]" />
-          <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-yellow-400/5 rounded-full blur-[100px]" />
-        </>
-      )}
+    <div className="min-h-screen relative overflow-hidden" style={{ backgroundColor: currentTheme.bg.primary }}>
       
       <Navigation />
       
@@ -167,29 +155,27 @@ export default function AppointmentsPage() {
           
           {/* Header */}
           <div className="mb-8">
-            <h1 className={`text-4xl font-bold bg-gradient-to-r ${
-              theme === 'dark' 
-                ? 'from-red-400 via-yellow-400 to-red-500' 
-                : 'from-red-600 via-yellow-600 to-red-700'
-            } bg-clip-text text-transparent mb-2`}>
+            <h1 className="text-4xl font-bold mb-2" style={{ color: currentTheme.text.primary }}>
               My Appointments
             </h1>
-            <p className={theme === 'dark' ? 'text-zinc-400' : 'text-slate-600'}>
+            <p style={{ color: currentTheme.text.secondary }}>
               Track your vehicle test drives and purchase progress
             </p>
           </div>
 
           {appointments.length === 0 ? (
-            <div className={`flex flex-col items-center justify-center py-20 rounded-3xl backdrop-blur-2xl transition-all duration-300 ${
-              theme === 'dark' 
-                ? 'bg-red-950/40 border border-red-500/10' 
-                : 'bg-white/60 border border-red-200/50 shadow-[0_8px_32px_rgba(59,130,246,0.08)]'
-            }`}>
-              <Calendar className={`w-16 h-16 mb-4 ${theme === 'dark' ? 'text-zinc-500' : 'text-slate-400'}`} />
-              <h3 className={`text-xl font-semibold mb-2 ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
+            <div 
+              className="flex flex-col items-center justify-center py-20 rounded-3xl backdrop-blur-2xl transition-all duration-300 border"
+              style={{
+                backgroundColor: currentTheme.bg.card,
+                borderColor: currentTheme.border.default,
+              }}
+            >
+              <Calendar className="w-16 h-16 mb-4" style={{ color: currentTheme.icon.secondary }} />
+              <h3 className="text-xl font-semibold mb-2" style={{ color: currentTheme.text.primary }}>
                 No Appointments Scheduled
               </h3>
-              <p className={theme === 'dark' ? 'text-zinc-400' : 'text-slate-600'}>
+              <p style={{ color: currentTheme.text.secondary }}>
                 Schedule your first appointment with a dealer from a vehicle listing
               </p>
             </div>
@@ -201,57 +187,60 @@ export default function AppointmentsPage() {
                 return (
                   <div
                     key={appointment.id}
-                    className={`backdrop-blur-2xl rounded-3xl overflow-hidden transition-all duration-300 ${
-                      theme === 'dark'
-                        ? 'bg-gradient-to-b from-red-950/60 to-zinc-900/60 border border-red-500/10 shadow-[0_0_80px_rgba(59,130,246,0.2)]'
-                        : 'bg-white/70 border border-red-200/50 shadow-[0_8px_32px_rgba(59,130,246,0.08)] hover:shadow-[0_12px_48px_rgba(59,130,246,0.12)]'
-                    }`}
+                    className="backdrop-blur-2xl rounded-3xl overflow-hidden transition-all duration-300 border"
+                    style={{
+                      backgroundColor: currentTheme.bg.card,
+                      borderColor: currentTheme.border.default,
+                    }}
                   >
                     {/* Header */}
-                    <div className={`p-6 ${theme === 'dark' ? 'border-b border-white/5' : 'border-b border-red-100/50'}`}>
+                    <div className="p-6 border-b" style={{ borderColor: currentTheme.border.default }}>
                       <div className="flex items-start justify-between">
                         <div className="flex items-start gap-4">
-                          <div className={`w-16 h-16 rounded-2xl flex items-center justify-center ${
-                            theme === 'dark' 
-                              ? 'bg-red-600/20 text-red-400' 
-                              : 'bg-red-100 text-red-700'
-                          }`}>
+                          <div 
+                            className="w-16 h-16 rounded-2xl flex items-center justify-center"
+                            style={{
+                              backgroundColor: theme === 'dark' ? 'rgba(220, 38, 38, 0.2)' : currentTheme.badge.inactive,
+                              color: currentTheme.icon.primary,
+                            }}
+                          >
                             <Car className="w-8 h-8" />
                           </div>
                           
                           <div>
                             {appointment.listing && (
-                              <h3 className={`text-xl font-bold mb-1 ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
+                              <h3 className="text-xl font-bold mb-1" style={{ color: currentTheme.text.primary }}>
                                 {appointment.listing.year} {appointment.listing.make} {appointment.listing.model}
                               </h3>
                             )}
                             {appointment.dealer && (
-                              <p className={`flex items-center gap-2 text-sm ${theme === 'dark' ? 'text-zinc-400' : 'text-slate-600'}`}>
+                              <p className="flex items-center gap-2 text-sm" style={{ color: currentTheme.text.secondary }}>
                                 <MapPin className="w-4 h-4" />
                                 {appointment.dealer.name}
                               </p>
                             )}
                             {appointment.listing?.price && (
-                              <p className={`text-sm mt-1 ${theme === 'dark' ? 'text-red-400' : 'text-red-600'} font-semibold`}>
+                              <p className="text-sm mt-1 font-semibold" style={{ color: currentTheme.text.brand }}>
                                 ${appointment.listing.price.toLocaleString()}
                               </p>
                             )}
                           </div>
                         </div>
                         
-                        <div className={`px-4 py-2 rounded-full text-sm font-medium ${
-                          appointment.status === 'completed' 
-                            ? theme === 'dark' 
-                              ? 'bg-green-500/20 text-green-400 border border-green-500/30' 
-                              : 'bg-green-100 text-green-700 border border-green-200'
-                            : appointment.status === 'cancelled'
-                            ? theme === 'dark'
-                              ? 'bg-red-500/20 text-red-400 border border-red-500/30'
-                              : 'bg-red-100 text-red-700 border border-red-200'
-                            : theme === 'dark'
-                              ? 'bg-red-500/20 text-red-400 border border-red-500/30'
-                              : 'bg-red-100 text-red-700 border border-red-200'
-                        }`}>
+                        <div 
+                          className="px-4 py-2 rounded-full text-sm font-medium border"
+                          style={{
+                            backgroundColor: appointment.status === 'completed' 
+                              ? (theme === 'dark' ? 'rgba(34, 197, 94, 0.2)' : '#dcfce7')
+                              : theme === 'dark' ? 'rgba(220, 38, 38, 0.2)' : currentTheme.badge.inactive,
+                            color: appointment.status === 'completed'
+                              ? (theme === 'dark' ? '#4ade80' : '#15803d')
+                              : currentTheme.text.brand,
+                            borderColor: appointment.status === 'completed'
+                              ? (theme === 'dark' ? 'rgba(34, 197, 94, 0.3)' : '#86efac')
+                              : currentTheme.border.accent,
+                          }}
+                        >
                           {appointment.status.charAt(0).toUpperCase() + appointment.status.slice(1)}
                         </div>
                       </div>
@@ -277,72 +266,71 @@ export default function AppointmentsPage() {
                           return (
                             <div
                               key={step.id}
-                              className={`relative flex items-start gap-4 p-4 rounded-2xl transition-all duration-300 ${
-                                isCurrent
-                                  ? theme === 'dark'
-                                    ? 'bg-gradient-to-r from-red-600/20 to-yellow-600/20 border border-red-500/40 shadow-[0_0_30px_rgba(59,130,246,0.15)]'
-                                    : 'bg-gradient-to-r from-red-100/60 to-yellow-100/60 border border-red-300/60 shadow-lg'
-                                  : theme === 'dark'
-                                    ? 'border border-white/5'
-                                    : 'border border-red-100/50'
-                              }`}
+                              className="relative flex items-start gap-4 p-4 rounded-2xl transition-all duration-300 border"
+                              style={{
+                                backgroundColor: isCurrent ? currentTheme.bg.hover : 'transparent',
+                                borderColor: isCurrent ? currentTheme.border.accent : currentTheme.border.default,
+                              }}
                             >
                               {/* Step Indicator */}
-                              <div className={`flex-shrink-0 w-12 h-12 rounded-full flex items-center justify-center transition-all ${
-                                isCompleted || isPast
-                                  ? theme === 'dark'
-                                    ? 'bg-green-500/20 border-2 border-green-500'
-                                    : 'bg-green-100 border-2 border-green-500'
-                                  : isCurrent
-                                    ? theme === 'dark'
-                                      ? 'bg-red-500/20 border-2 border-red-500'
-                                      : 'bg-red-100 border-2 border-red-500'
-                                    : theme === 'dark'
-                                      ? 'bg-zinc-800/50 border-2 border-zinc-700'
-                                      : 'bg-slate-100 border-2 border-slate-300'
-                              }`}>
+                              <div 
+                                className="flex-shrink-0 w-12 h-12 rounded-full flex items-center justify-center transition-all border-2"
+                                style={{
+                                  backgroundColor: isCompleted || isPast
+                                    ? (theme === 'dark' ? 'rgba(34, 197, 94, 0.2)' : '#dcfce7')
+                                    : isCurrent
+                                      ? (theme === 'dark' ? 'rgba(220, 38, 38, 0.2)' : currentTheme.badge.inactive)
+                                      : currentTheme.bg.secondary,
+                                  borderColor: isCompleted || isPast
+                                    ? (theme === 'dark' ? '#22c55e' : '#22c55e')
+                                    : isCurrent
+                                      ? currentTheme.icon.primary
+                                      : currentTheme.border.default,
+                                }}
+                              >
                                 {isCompleted || isPast ? (
-                                  <Check className={`w-6 h-6 ${theme === 'dark' ? 'text-green-400' : 'text-green-600'}`} />
+                                  <Check className="w-6 h-6" style={{ color: theme === 'dark' ? '#4ade80' : '#15803d' }} />
                                 ) : isCurrent ? (
-                                  <Clock className={`w-6 h-6 ${theme === 'dark' ? 'text-red-400' : 'text-red-600'}`} />
+                                  <Clock className="w-6 h-6" style={{ color: currentTheme.icon.primary }} />
                                 ) : (
-                                  <Circle className={`w-6 h-6 ${theme === 'dark' ? 'text-zinc-600' : 'text-slate-400'}`} />
+                                  <Circle className="w-6 h-6" style={{ color: currentTheme.text.muted }} />
                                 )}
                               </div>
 
                               {/* Connector Line */}
                               {index < appointment.steps.length - 1 && (
-                                <div className={`absolute left-[30px] top-[60px] w-0.5 h-8 ${
-                                  isPast || isCompleted
-                                    ? theme === 'dark' ? 'bg-green-500/30' : 'bg-green-300'
-                                    : theme === 'dark' ? 'bg-zinc-700' : 'bg-slate-200'
-                                }`} />
+                                <div 
+                                  className="absolute left-[30px] top-[60px] w-0.5 h-8"
+                                  style={{
+                                    backgroundColor: isPast || isCompleted
+                                      ? (theme === 'dark' ? 'rgba(34, 197, 94, 0.3)' : '#86efac')
+                                      : currentTheme.border.default,
+                                  }}
+                                />
                               )}
 
                               {/* Step Content */}
                               <div className="flex-1">
-                                <h4 className={`font-semibold mb-1 ${
-                                  theme === 'dark' ? 'text-white' : 'text-slate-900'
-                                }`}>
+                                <h4 className="font-semibold mb-1" style={{ color: currentTheme.text.primary }}>
                                   {STEP_LABELS[step.step as keyof typeof STEP_LABELS]}
                                 </h4>
                                 
                                 {isCurrent && !isCompleted && (
                                   <div className="space-y-2">
                                     {userConfirmed && otherConfirmed ? (
-                                      <p className={`text-sm ${theme === 'dark' ? 'text-green-400' : 'text-green-600'}`}>
+                                      <p className="text-sm" style={{ color: theme === 'dark' ? '#4ade80' : '#15803d' }}>
                                         ✓ Both parties confirmed - Moving to next step
                                       </p>
                                     ) : userConfirmed ? (
-                                      <p className={`text-sm ${theme === 'dark' ? 'text-red-400' : 'text-red-600'}`}>
+                                      <p className="text-sm" style={{ color: currentTheme.text.brand }}>
                                         ✓ You confirmed - Waiting for {userRole === 'consumer' ? 'dealer' : 'consumer'}
                                       </p>
                                     ) : otherConfirmed ? (
-                                      <p className={`text-sm ${theme === 'dark' ? 'text-yellow-400' : 'text-yellow-600'}`}>
+                                      <p className="text-sm" style={{ color: theme === 'dark' ? '#facc15' : '#ca8a04' }}>
                                         {userRole === 'consumer' ? 'Dealer' : 'Consumer'} confirmed - Please confirm to proceed
                                       </p>
                                     ) : (
-                                      <p className={`text-sm ${theme === 'dark' ? 'text-zinc-400' : 'text-slate-600'}`}>
+                                      <p className="text-sm" style={{ color: currentTheme.text.secondary }}>
                                         Awaiting confirmation from both parties
                                       </p>
                                     )}
@@ -350,11 +338,11 @@ export default function AppointmentsPage() {
                                     {!userConfirmed && appointment.status === 'active' && (
                                       <button
                                         onClick={() => handleConfirmStep(appointment.id, step.id, userRole)}
-                                        className={`px-6 py-2 rounded-xl text-sm font-medium transition-all ${
-                                          theme === 'dark'
-                                            ? 'bg-gradient-to-r from-red-600 to-yellow-600 hover:from-red-500 hover:to-yellow-500 text-white shadow-[0_4px_16px_rgba(59,130,246,0.3)]'
-                                            : 'bg-gradient-to-r from-red-500 to-yellow-500 hover:from-red-600 hover:to-yellow-600 text-white shadow-[0_2px_12px_rgba(59,130,246,0.2)] hover:shadow-[0_4px_16px_rgba(59,130,246,0.3)] hover:-translate-y-0.5'
-                                        }`}
+                                        className="px-6 py-2 rounded-xl text-sm font-medium transition-all hover:-translate-y-0.5"
+                                        style={{
+                                          backgroundColor: currentTheme.badge.bg,
+                                          color: currentTheme.badge.text,
+                                        }}
                                       >
                                         Confirm Step
                                       </button>
@@ -363,13 +351,13 @@ export default function AppointmentsPage() {
                                 )}
                                 
                                 {(isPast || isCompleted) && (
-                                  <p className={`text-sm ${theme === 'dark' ? 'text-green-400' : 'text-green-600'}`}>
+                                  <p className="text-sm" style={{ color: theme === 'dark' ? '#4ade80' : '#15803d' }}>
                                     Completed
                                   </p>
                                 )}
                                 
                                 {isFuture && (
-                                  <p className={`text-sm ${theme === 'dark' ? 'text-zinc-500' : 'text-slate-500'}`}>
+                                  <p className="text-sm" style={{ color: currentTheme.text.muted }}>
                                     Pending
                                   </p>
                                 )}
@@ -387,6 +375,8 @@ export default function AppointmentsPage() {
 
         </div>
       </main>
+      
+      <Footer />
     </div>
   );
 }

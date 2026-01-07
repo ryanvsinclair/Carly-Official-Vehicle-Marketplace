@@ -239,3 +239,10 @@
     display: none !important;
   }
 }
+
+/* Custom Tabs Styling with data-state active */
+[role="tablist"] [data-state="active"] {
+  background-color: hsl(var(--primary)) !important;
+  color: white !important;
+  box-shadow: none !important;
+}

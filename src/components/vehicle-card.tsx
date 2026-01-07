@@ -11,6 +11,7 @@ import { getVehicleTags } from "@/lib/vehicle-tags";
 import { supabase } from "@/lib/supabase";
 import { useToast } from "@/components/ui/use-toast";
 import { themes } from "@/lib/themes";
+import { AutoTrimmedImage } from "@/components/auto-trimmed-image";
 
 export interface Vehicle {
   id: string;
@@ -365,10 +366,9 @@ export function VehicleCard({ vehicle, index = 0, showTrashIcon = false, userCoo
           onMouseEnter={() => setIsHoveringImage(true)}
           onMouseLeave={() => setIsHoveringImage(false)}
         >
-          <img
-            ref={imageRef}
+          <AutoTrimmedImage
             src={vehicle.image}
-            alt={`${vehicle.year} ${vehicle.make} ${vehicle.model}`}
+            alt={`${vehicle.year} ${vehicle.make.charAt(0).toUpperCase() + vehicle.make.slice(1).toLowerCase()} ${vehicle.model}`}
             className={cn(
               "w-full h-full object-cover object-center transition-all duration-500",
               "group-hover:scale-105",
@@ -379,8 +379,6 @@ export function VehicleCard({ vehicle, index = 0, showTrashIcon = false, userCoo
               objectFit: 'cover',
               transform: `scale(${imageZoom})`,
             }}
-            onLoad={handleImageLoad}
-            crossOrigin="anonymous"
           />
 
           {/* Hover Text Overlay - Image */}
@@ -568,7 +566,7 @@ export function VehicleCard({ vehicle, index = 0, showTrashIcon = false, userCoo
         isOpen={galleryOpen}
         onClose={() => setGalleryOpen(false)}
         images={vehicle.images || [vehicle.image]}
-        vehicleTitle={`${vehicle.year} ${vehicle.make} ${vehicle.model}`}
+        vehicleTitle={`${vehicle.year} ${vehicle.make.charAt(0).toUpperCase() + vehicle.make.slice(1).toLowerCase()} ${vehicle.model}`}
       />
     </>
   );

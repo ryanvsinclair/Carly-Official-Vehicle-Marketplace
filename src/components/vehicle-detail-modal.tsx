@@ -43,7 +43,7 @@ export function VehicleDetailModal({ vehicle, isOpen, onClose }: VehicleDetailMo
   };
 
   const specs = [
-    { label: "Make", value: vehicle.make },
+    { label: "Make", value: vehicle.make.charAt(0).toUpperCase() + vehicle.make.slice(1).toLowerCase() },
     { label: "Model", value: vehicle.model },
     { label: "Year", value: vehicle.year.toString() },
     { label: "Price", value: `$${vehicle.price.toLocaleString()}` },
@@ -88,7 +88,7 @@ export function VehicleDetailModal({ vehicle, isOpen, onClose }: VehicleDetailMo
         <div className="relative aspect-[21/9] bg-black">
           <img
             src={images[currentImageIndex]}
-            alt={`${vehicle.year} ${vehicle.make} ${vehicle.model}`}
+            alt={`${vehicle.year} ${vehicle.make.charAt(0).toUpperCase() + vehicle.make.slice(1).toLowerCase()} ${vehicle.model}`}
             className="w-full h-full object-cover"
           />
 
@@ -130,7 +130,7 @@ export function VehicleDetailModal({ vehicle, isOpen, onClose }: VehicleDetailMo
           <div className="flex items-start justify-between mb-8">
             <div>
               <h2 className="text-4xl font-bold mb-2">
-                {vehicle.year} {vehicle.make} {vehicle.model}
+                {vehicle.year} {vehicle.make.charAt(0).toUpperCase() + vehicle.make.slice(1).toLowerCase()} {vehicle.model}
               </h2>
               <p className="text-muted-foreground">
                 {vehicle.mileage.toLocaleString()} km • {vehicle.transmission.charAt(0).toUpperCase() + vehicle.transmission.slice(1)} • {vehicle.fuelType}
@@ -217,7 +217,7 @@ export function VehicleDetailModal({ vehicle, isOpen, onClose }: VehicleDetailMo
           <div>
             <h3 className="text-2xl font-bold mb-4">Description</h3>
             <p className="text-muted-foreground leading-relaxed">
-              This stunning {vehicle.year} {vehicle.make} {vehicle.model} represents the pinnacle 
+              This stunning {vehicle.year} {vehicle.make.charAt(0).toUpperCase() + vehicle.make.slice(1).toLowerCase()} {vehicle.model} represents the pinnacle 
               of automotive excellence. Meticulously maintained and in exceptional condition, this 
               vehicle offers an unparalleled driving experience. With only {vehicle.mileage.toLocaleString()} 
               kilometers on the odometer, it has been garage-kept and serviced at authorized dealerships. 

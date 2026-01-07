@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/lib/supabase";
 import { useToast } from "@/components/ui/use-toast";
 import { Check, X, Upload, AlertCircle } from "lucide-react";
@@ -41,6 +42,7 @@ export function PublishChecklistModal({
   // Form fields
   const [price, setPrice] = useState(vehicle?.price?.toString() || "");
   const [currentKm, setCurrentKm] = useState(vehicle?.mileage?.toString() || "");
+  const [description, setDescription] = useState(vehicle?.description || "");
   const [carfaxLink, setCarfaxLink] = useState("");
   const [safetyDoc, setSafetyDoc] = useState<File | null>(null);
   
@@ -92,6 +94,15 @@ export function PublishChecklistModal({
       toast({
         title: "Kilometers Required",
         description: "Please enter the current kilometers reading.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    if (!description || description.trim().length < 10) {
+      toast({
+        title: "Description Required",
+        description: "Please provide a description of at least 10 characters for your vehicle.",
         variant: "destructive"
       });
       return;
@@ -186,6 +197,7 @@ export function PublishChecklistModal({
         .update({
           price: parseFloat(price),
           mileage: parseInt(currentKm),
+          description: description.trim(),
           status: 'published',
           verification_status: verificationStatus,
           updated_at: new Date().toISOString()
@@ -292,6 +304,23 @@ export function PublishChecklistModal({
               />
               <p className="text-sm text-muted-foreground">
                 Ensure this is the most up-to-date reading
+              </p>
+            </div>
+
+            {/* Description */}
+            <div className="space-y-2">
+              <Label htmlFor="description" className="text-base font-semibold">
+                Vehicle Description <span className="text-red-500">*</span>
+              </Label>
+              <Textarea
+                id="description"
+                placeholder="Describe your vehicle's condition, features, service history, and anything else buyers should know..."
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                className="backdrop-blur-xl bg-white/60 dark:bg-zinc-800/60 border-white/30 dark:border-white/10 min-h-[120px]"
+              />
+              <p className="text-sm text-muted-foreground">
+                Minimum 10 characters required
               </p>
             </div>
 

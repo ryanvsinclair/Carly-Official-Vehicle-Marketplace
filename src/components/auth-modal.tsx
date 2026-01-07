@@ -7,6 +7,7 @@ import { Mail, Lock, User, MapPin } from "lucide-react";
 import { autocompletePostalCodes, lookupPostalCode } from "@/lib/postal-codes";
 import { useTheme } from "next-themes";
 import { cn } from "@/lib/utils";
+import { themes } from "@/lib/themes";
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -16,6 +17,7 @@ interface AuthModalProps {
 
 export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
   const { theme } = useTheme();
+  const activeTheme = theme === "dark" ? themes.dark : themes.light;
   const [mounted, setMounted] = useState(false);
   const [isSignUp, setIsSignUp] = useState(false);
   const [isForgotEmail, setIsForgotEmail] = useState(false);
@@ -114,16 +116,14 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent
-        className={cn(
-          "max-w-md p-0 border-0 scale-in",
-          theme === "dark" ? "bg-card/60" : "bg-white/60"
-        )}
+        className="max-w-md p-0 border-0 scale-in"
+        style={{ backgroundColor: activeTheme.bg.card }}
       >
         <div className="p-8 fade-in">
-          <h2 className="text-3xl font-bold mb-2 gradient-text">
+          <h2 className="text-3xl font-bold mb-2" style={{ color: activeTheme.text.brand }}>
             {isForgotEmail ? "Reset Password" : isSignUp ? "Create Account" : "Welcome Back"}
           </h2>
-          <p className="text-muted-foreground mb-8">
+          <p className="mb-8" style={{ color: activeTheme.text.secondary }}>
             {isForgotEmail
               ? "Enter your email to receive a password reset link"
               : isSignUp
@@ -147,15 +147,22 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
             {isSignUp && !isForgotEmail && (
               <>
                 <div>
-                  <label className="flex items-center gap-2 text-sm font-medium mb-2">
-                    <User className="w-4 h-4" />
+                  <label className="flex items-center gap-2 text-sm font-medium mb-2" style={{ color: activeTheme.text.primary }}>
+                    <User className="w-4 h-4" style={{ color: activeTheme.icon.secondary }} />
                     Name
                   </label>
                   <input
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full px-4 py-3 rounded-xl bg-secondary/50 border border-border/50 outline-none focus:ring-2 focus:ring-primary/50 transition-all duration-200 focus:scale-[1.02]"
+                    className="w-full px-4 py-3 rounded-xl outline-none focus:outline-none transition-all duration-200 focus:scale-[1.02]"
+                    style={{ 
+                      backgroundColor: activeTheme.bg.secondary,
+                      borderColor: activeTheme.border.default,
+                      color: activeTheme.text.primary,
+                      borderWidth: '1px',
+                      borderStyle: 'solid'
+                    }}
                     required
                   />
                 </div>
@@ -163,30 +170,44 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
             )}
 
             <div>
-              <label className="flex items-center gap-2 text-sm font-medium mb-2">
-                <Mail className="w-4 h-4" />
+              <label className="flex items-center gap-2 text-sm font-medium mb-2" style={{ color: activeTheme.text.primary }}>
+                <Mail className="w-4 h-4" style={{ color: activeTheme.icon.secondary }} />
                 Email
               </label>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl bg-secondary/50 border border-border/50 outline-none focus:ring-2 focus:ring-primary/50 transition-all duration-200 focus:scale-[1.02]"
+                className="w-full px-4 py-3 rounded-xl outline-none focus:outline-none transition-all duration-200 focus:scale-[1.02]"
+                style={{ 
+                  backgroundColor: activeTheme.bg.secondary,
+                  borderColor: activeTheme.border.default,
+                  color: activeTheme.text.primary,
+                  borderWidth: '1px',
+                  borderStyle: 'solid'
+                }}
                 required
               />
             </div>
 
             {isSignUp && !isForgotEmail && (
               <div>
-                <label className="flex items-center gap-2 text-sm font-medium mb-2">
-                  <User className="w-4 h-4" />
+                <label className="flex items-center gap-2 text-sm font-medium mb-2" style={{ color: activeTheme.text.primary }}>
+                  <User className="w-4 h-4" style={{ color: activeTheme.icon.secondary }} />
                   Phone Number
                 </label>
                 <input
                   type="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl bg-secondary/50 border border-border/50 outline-none focus:ring-2 focus:ring-primary/50 transition-all duration-200 focus:scale-[1.02]"
+                  className="w-full px-4 py-3 rounded-xl outline-none focus:outline-none transition-all duration-200 focus:scale-[1.02]"
+                  style={{ 
+                    backgroundColor: activeTheme.bg.secondary,
+                    borderColor: activeTheme.border.default,
+                    color: activeTheme.text.primary,
+                    borderWidth: '1px',
+                    borderStyle: 'solid'
+                  }}
                   required
                 />
               </div>
@@ -194,8 +215,8 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
 
             {isSignUp && !isForgotEmail && (
               <div className="relative">
-                <label className="flex items-center gap-2 text-sm font-medium mb-2">
-                  <MapPin className="w-4 h-4" />
+                <label className="flex items-center gap-2 text-sm font-medium mb-2" style={{ color: activeTheme.text.primary }}>
+                  <MapPin className="w-4 h-4" style={{ color: activeTheme.icon.secondary }} />
                   Postal Code
                 </label>
                 <input
@@ -214,12 +235,27 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
                       setPostalSuggestions([]);
                     }
                   }}
-                  className="w-full px-4 py-3 rounded-xl bg-secondary/50 border border-border/50 outline-none focus:ring-2 focus:ring-primary/50 transition-all duration-200 focus:scale-[1.02]"
+                  className="w-full px-4 py-3 rounded-xl outline-none focus:outline-none transition-all duration-200 focus:scale-[1.02]"
+                  style={{ 
+                    backgroundColor: activeTheme.bg.secondary,
+                    borderColor: activeTheme.border.default,
+                    color: activeTheme.text.primary,
+                    borderWidth: '1px',
+                    borderStyle: 'solid'
+                  }}
                   placeholder="e.g., M5H 2N2"
                   required
                 />
                 {postalSuggestions.length > 0 && !locationData && cityOptions.length === 0 && (
-                  <div className="absolute z-50 w-full mt-1 bg-card border border-border rounded-xl shadow-lg max-h-48 overflow-y-auto">
+                  <div 
+                    className="absolute z-50 w-full mt-1 rounded-xl shadow-lg max-h-48 overflow-y-auto"
+                    style={{ 
+                      backgroundColor: activeTheme.bg.card,
+                      borderColor: activeTheme.border.default,
+                      borderWidth: '1px',
+                      borderStyle: 'solid'
+                    }}
+                  >
                     {postalSuggestions.map((suggestion, idx) => (
                       <button
                         key={idx}
@@ -239,7 +275,13 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
                             setSelectedCity("");
                           }
                         }}
-                        className="w-full px-4 py-2 text-left hover:bg-secondary/50 transition-colors cursor-pointer"
+                        className="w-full px-4 py-2 text-left transition-colors cursor-pointer"
+                        style={{ 
+                          color: activeTheme.text.primary,
+                          backgroundColor: activeTheme.bg.card
+                        }}
+                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = activeTheme.bg.hover}
+                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = activeTheme.bg.card}
                       >
                         {suggestion.postal_code} - {suggestion.city}, {suggestion.province}
                       </button>
@@ -251,7 +293,7 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
 
             {isSignUp && !isForgotEmail && cityOptions.length > 1 && !locationData && (
               <div>
-                <label className="flex items-center gap-2 text-sm font-medium mb-2">
+                <label className="flex items-center gap-2 text-sm font-medium mb-2" style={{ color: activeTheme.text.primary }}>
                   Select City
                 </label>
                 <select
@@ -265,7 +307,14 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
                       setCityOptions([]);
                     }
                   }}
-                  className="w-full px-4 py-3 rounded-xl bg-secondary/50 border border-border/50 outline-none focus:ring-2 focus:ring-primary/50"
+                  className="w-full px-4 py-3 rounded-xl outline-none focus:outline-none"
+                  style={{ 
+                    backgroundColor: activeTheme.bg.secondary,
+                    borderColor: activeTheme.border.default,
+                    color: activeTheme.text.primary,
+                    borderWidth: '1px',
+                    borderStyle: 'solid'
+                  }}
                   required
                 >
                   <option value="">Choose city...</option>
@@ -279,24 +328,39 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
             )}
 
             {isSignUp && !isForgotEmail && locationData && (
-              <div className="bg-secondary/30 rounded-xl p-4 border border-border/50">
-                <p className="text-sm text-muted-foreground">
-                  <span className="font-medium text-foreground">{locationData.city}</span>, {locationData.province}, {locationData.country}
+              <div 
+                className="rounded-xl p-4"
+                style={{ 
+                  backgroundColor: activeTheme.bg.secondary,
+                  borderColor: activeTheme.border.default,
+                  borderWidth: '1px',
+                  borderStyle: 'solid'
+                }}
+              >
+                <p className="text-sm" style={{ color: activeTheme.text.secondary }}>
+                  <span className="font-medium" style={{ color: activeTheme.text.primary }}>{locationData.city}</span>, {locationData.province}, {locationData.country}
                 </p>
               </div>
             )}
 
             {!isForgotEmail && (
               <div>
-                <label className="flex items-center gap-2 text-sm font-medium mb-2">
-                  <Lock className="w-4 h-4" />
+                <label className="flex items-center gap-2 text-sm font-medium mb-2" style={{ color: activeTheme.text.primary }}>
+                  <Lock className="w-4 h-4" style={{ color: activeTheme.icon.secondary }} />
                   Password
                 </label>
                 <input
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl bg-secondary/50 border border-border/50 outline-none focus:ring-2 focus:ring-primary/50 transition-all duration-200 focus:scale-[1.02]"
+                  className="w-full px-4 py-3 rounded-xl outline-none focus:outline-none transition-all duration-200 focus:scale-[1.02]"
+                  style={{ 
+                    backgroundColor: activeTheme.bg.secondary,
+                    borderColor: activeTheme.border.default,
+                    color: activeTheme.text.primary,
+                    borderWidth: '1px',
+                    borderStyle: 'solid'
+                  }}
                   required
                 />
               </div>
@@ -304,15 +368,22 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
 
             {isSignUp && !isForgotEmail && (
               <div>
-                <label className="flex items-center gap-2 text-sm font-medium mb-2">
-                  <Lock className="w-4 h-4" />
+                <label className="flex items-center gap-2 text-sm font-medium mb-2" style={{ color: activeTheme.text.primary }}>
+                  <Lock className="w-4 h-4" style={{ color: activeTheme.icon.secondary }} />
                   Confirm Password
                 </label>
                 <input
                   type="password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl bg-secondary/50 border border-border/50 outline-none focus:ring-2 focus:ring-primary/50 transition-all duration-200 focus:scale-[1.02]"
+                  className="w-full px-4 py-3 rounded-xl outline-none focus:outline-none transition-all duration-200 focus:scale-[1.02]"
+                  style={{ 
+                    backgroundColor: activeTheme.bg.secondary,
+                    borderColor: activeTheme.border.default,
+                    color: activeTheme.text.primary,
+                    borderWidth: '1px',
+                    borderStyle: 'solid'
+                  }}
                   required
                 />
               </div>
@@ -321,7 +392,11 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 rounded-xl bg-gradient-to-r from-red-600 via-yellow-600 to-yellow-500 text-white font-medium hover:opacity-90 hover:scale-[1.02] active:scale-95 transition-all duration-200 disabled:opacity-50 disabled:hover:scale-100"
+              className="w-full py-3 rounded-xl font-medium hover:opacity-90 hover:scale-[1.02] active:scale-95 transition-all duration-200 disabled:opacity-50 disabled:hover:scale-100"
+              style={{ 
+                backgroundColor: activeTheme.badge.bg,
+                color: activeTheme.badge.text
+              }}
             >
               {loading ? "Please wait..." : isForgotEmail ? "Send Reset Link" : isSignUp ? "Sign Up" : "Sign In"}
             </button>
@@ -334,7 +409,8 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
                   setIsSignUp(!isSignUp);
                   setError("");
                 }}
-                className="text-sm text-primary hover:underline transition-all duration-200 hover:scale-105 block w-full"
+                className="text-sm transition-all duration-200 hover:scale-105 block w-full hover:underline"
+                style={{ color: activeTheme.text.accent }}
               >
                 {isSignUp
                   ? "Already have an account? Sign in"
@@ -349,7 +425,10 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
                   setError("");
                   setSuccessMessage("");
                 }}
-                className="text-sm text-muted-foreground hover:text-primary hover:underline transition-all duration-200 hover:scale-105 block w-full"
+                className="text-sm transition-all duration-200 hover:scale-105 block w-full hover:underline"
+                style={{ color: activeTheme.text.secondary }}
+                onMouseEnter={(e) => e.currentTarget.style.color = activeTheme.text.accent}
+                onMouseLeave={(e) => e.currentTarget.style.color = activeTheme.text.secondary}
               >
                 {isForgotEmail ? "Back to sign in" : "Forgot your password?"}
               </button>

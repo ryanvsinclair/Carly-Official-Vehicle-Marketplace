@@ -9,11 +9,15 @@ import { cn } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
 import { AuthModal } from "@/components/auth-modal";
 import { themes } from "@/lib/themes";
+import type { User as SupabaseUser } from "@supabase/supabase-js";
+
+// Navbar height constant - used by page layouts to avoid content overlap
+export const NAVBAR_HEIGHT = 96;
 
 const navLinks = [
   { href: "/", label: "Home", icon: Home },
   { href: "/explore", label: "Explore", icon: Search },
-  { href: "/new-messages", label: "Messages", icon: MessageSquare, protected: true },
+  { href: "/messages", label: "Messages", icon: MessageSquare, protected: true },
   { href: "/appointments", label: "Appointments", icon: Calendar, protected: true },
   { href: "/garage", label: "My Garage", icon: Car, protected: true },
 ];
@@ -23,13 +27,12 @@ export function Navigation() {
   const router = useRouter();
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<SupabaseUser | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [scrollOpacity, setScrollOpacity] = useState(1);
   const [isAtTop, setIsAtTop] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   
-  const currentTheme = theme === 'dark' ? themes.dark : themes.light;
+  const currentTheme = mounted && theme === 'dark' ? themes.dark : themes.light;
 
   useEffect(() => {
     setMounted(true);
@@ -47,15 +50,14 @@ export function Navigation() {
     return () => subscription.unsubscribe();
   }, []);
 
+  // Close mobile menu on route change
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname]);
+
   useEffect(() => {
     const handleScroll = () => {
       const scrollTop = window.scrollY;
-      const fadeDistance = 200; // Fade out over first 200px of scroll
-      
-      // Calculate smooth opacity fade
-      const opacity = Math.max(0, 1 - (scrollTop / fadeDistance));
-      setScrollOpacity(opacity);
-      
       // Check if at top (with small threshold)
       setIsAtTop(scrollTop < 50);
     };
@@ -65,13 +67,7 @@ export function Navigation() {
   }, []);
 
   const handleNavClick = (link: typeof navLinks[0], e: React.MouseEvent) => {
-    // If nav is faded out, prevent clicks
-    if (scrollOpacity < 0.1) {
-      e.preventDefault();
-      return;
-    }
-    
-    // Normal protected route check
+    // Auth gate for protected routes
     if (link.protected && !user) {
       e.preventDefault();
       setAuthModalOpen(true);
@@ -79,12 +75,6 @@ export function Navigation() {
   };
 
   const handleProfileClick = (e: React.MouseEvent) => {
-    // If nav is faded out, prevent clicks
-    if (scrollOpacity < 0.1) {
-      e.preventDefault();
-      return;
-    }
-    
     if (user) {
       router.push("/profile");
     } else {
@@ -95,10 +85,12 @@ export function Navigation() {
   return (
     <>
       <nav 
-        className="fixed top-0 left-0 right-0 z-50 px-8 py-6 transition-opacity duration-300"
+        className="fixed top-0 left-0 right-0 z-50 px-8 py-6 transition-all duration-300"
         style={{ 
-          opacity: scrollOpacity,
-          pointerEvents: scrollOpacity < 0.1 ? 'none' : 'auto'
+          // Apply scroll effect only to background, not to content or pointer events
+          backgroundColor: isAtTop ? 'transparent' : `${currentTheme.bg.primary}cc`,
+          backdropFilter: isAtTop ? 'none' : 'blur(8px)',
+          borderBottom: isAtTop ? 'none' : `1px solid ${currentTheme.border.default}`
         }}
       >
         <div className="max-w-7xl mx-auto flex items-center justify-between">
@@ -111,6 +103,7 @@ export function Navigation() {
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="md:hidden p-2"
+            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
           >
             {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </button>
@@ -122,6 +115,7 @@ export function Navigation() {
                 key={link.href}
                 href={link.href}
                 onClick={(e) => handleNavClick(link, e)}
+                aria-current={pathname === link.href ? "page" : undefined}
                 className={cn(
                   "text-sm font-medium tracking-wide transition-all duration-200",
                   pathname === link.href
@@ -139,6 +133,7 @@ export function Navigation() {
             {/* Profile Button */}
             <button
               onClick={handleProfileClick}
+              aria-current={pathname === "/profile" ? "page" : undefined}
               className={cn(
                 "text-sm font-medium tracking-wide transition-all duration-200",
                 pathname === "/profile"
@@ -188,10 +183,8 @@ export function Navigation() {
                   <Link
                     key={link.href}
                     href={link.href}
-                    onClick={(e) => {
-                      handleNavClick(link, e);
-                      setMobileMenuOpen(false);
-                    }}
+                    onClick={(e) => handleNavClick(link, e)}
+                    aria-current={isActive ? "page" : undefined}
                     className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-all duration-200"
                     style={{
                       backgroundColor: isActive ? `${currentTheme.text.brand}1a` : 'transparent',
@@ -206,10 +199,8 @@ export function Navigation() {
               
               {/* Profile Button */}
               <button
-                onClick={(e) => {
-                  handleProfileClick(e);
-                  setMobileMenuOpen(false);
-                }}
+                onClick={handleProfileClick}
+                aria-current={pathname === "/profile" ? "page" : undefined}
                 className="w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-all duration-200"
                 style={{
                   backgroundColor: pathname === "/profile" ? `${currentTheme.text.brand}1a` : 'transparent',
@@ -223,10 +214,7 @@ export function Navigation() {
               {/* Theme Toggle */}
               {mounted && (
                 <button
-                  onClick={() => {
-                    setTheme(theme === "dark" ? "light" : "dark");
-                    setMobileMenuOpen(false);
-                  }}
+                  onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
                   className="w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-all duration-200"
                   style={{
                     color: currentTheme.text.secondary
@@ -251,7 +239,6 @@ export function Navigation() {
                 <button
                   onClick={async () => {
                     await supabase.auth.signOut();
-                    setMobileMenuOpen(false);
                     router.refresh();
                   }}
                   className="w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-all duration-200"

@@ -117,109 +117,6 @@ export type Database = {
           },
         ]
       }
-      appointment_steps: {
-        Row: {
-          appointment_id: string
-          completed_at: string | null
-          consumer_confirmed_at: string | null
-          created_at: string
-          dealer_confirmed_at: string | null
-          id: string
-          step: string
-        }
-        Insert: {
-          appointment_id: string
-          completed_at?: string | null
-          consumer_confirmed_at?: string | null
-          created_at?: string
-          dealer_confirmed_at?: string | null
-          id?: string
-          step: string
-        }
-        Update: {
-          appointment_id?: string
-          completed_at?: string | null
-          consumer_confirmed_at?: string | null
-          created_at?: string
-          dealer_confirmed_at?: string | null
-          id?: string
-          step?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "appointment_steps_appointment_id_fkey"
-            columns: ["appointment_id"]
-            isOneToOne: false
-            referencedRelation: "appointments"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      appointments: {
-        Row: {
-          consumer_profile_id: string
-          created_at: string
-          current_step: string
-          dealer_id: string
-          dealer_profile_id: string
-          id: string
-          listing_id: string | null
-          status: string
-          updated_at: string
-        }
-        Insert: {
-          consumer_profile_id: string
-          created_at?: string
-          current_step?: string
-          dealer_id: string
-          dealer_profile_id: string
-          id?: string
-          listing_id?: string | null
-          status?: string
-          updated_at?: string
-        }
-        Update: {
-          consumer_profile_id?: string
-          created_at?: string
-          current_step?: string
-          dealer_id?: string
-          dealer_profile_id?: string
-          id?: string
-          listing_id?: string | null
-          status?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "appointments_consumer_profile_id_fkey"
-            columns: ["consumer_profile_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "appointments_dealer_id_fkey"
-            columns: ["dealer_id"]
-            isOneToOne: false
-            referencedRelation: "dealers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "appointments_dealer_profile_id_fkey"
-            columns: ["dealer_profile_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "appointments_listing_id_fkey"
-            columns: ["listing_id"]
-            isOneToOne: false
-            referencedRelation: "listings"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       conversations: {
         Row: {
           buyer_profile_id: string
@@ -391,6 +288,38 @@ export type Database = {
           },
         ]
       }
+      listing_views: {
+        Row: {
+          created_at: string
+          id: string
+          listing_id: string
+          user_id: string | null
+          viewer_fingerprint: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          listing_id: string
+          user_id?: string | null
+          viewer_fingerprint?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          listing_id?: string
+          user_id?: string | null
+          viewer_fingerprint?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_views_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       listings: {
         Row: {
           body_type: string | null
@@ -413,6 +342,7 @@ export type Database = {
           postal_code: string | null
           price: number | null
           province: string | null
+          saves_count: number
           status: string | null
           title: string
           transmission: string
@@ -421,6 +351,7 @@ export type Database = {
           updated_at: string | null
           user_id: string | null
           verification_status: string | null
+          views_count: number
           vin: string
           year: string | null
         }
@@ -445,6 +376,7 @@ export type Database = {
           postal_code?: string | null
           price?: number | null
           province?: string | null
+          saves_count?: number
           status?: string | null
           title: string
           transmission: string
@@ -453,6 +385,7 @@ export type Database = {
           updated_at?: string | null
           user_id?: string | null
           verification_status?: string | null
+          views_count?: number
           vin: string
           year?: string | null
         }
@@ -477,6 +410,7 @@ export type Database = {
           postal_code?: string | null
           price?: number | null
           province?: string | null
+          saves_count?: number
           status?: string | null
           title?: string
           transmission?: string
@@ -485,6 +419,7 @@ export type Database = {
           updated_at?: string | null
           user_id?: string | null
           verification_status?: string | null
+          views_count?: number
           vin?: string
           year?: string | null
         }
@@ -772,9 +707,13 @@ export type Database = {
           latest_message_body: string | null
           latest_message_created_at: string | null
           latest_message_sender_id: string | null
+          listing_cover_image: string | null
           listing_id: string | null
           listing_make: string | null
+          listing_mileage: number | null
           listing_model: string | null
+          listing_price: number | null
+          listing_trim: string | null
           listing_year: string | null
           seller_name: string | null
           seller_profile_id: string | null
@@ -856,6 +795,7 @@ export type Database = {
           postal_code: string | null
           price: number | null
           province: string | null
+          saves_count: number
           status: string | null
           title: string
           transmission: string
@@ -864,6 +804,7 @@ export type Database = {
           updated_at: string | null
           user_id: string | null
           verification_status: string | null
+          views_count: number
           vin: string
           year: string | null
         }[]
@@ -882,6 +823,15 @@ export type Database = {
           p_seller_profile_id: string
         }
         Returns: string
+      }
+      record_listing_view: {
+        Args: {
+          p_hours_window?: number
+          p_listing_id: string
+          p_user_id?: string
+          p_viewer_fingerprint: string
+        }
+        Returns: boolean
       }
     }
     Enums: {

@@ -1,8 +1,8 @@
 "use client";
 
 import { Navigation } from "@/components/navigation";
-import { Footer } from "@/components/footer";
 import { HeroSection } from "@/components/hero-section";
+import { Footer } from "@/components/footer";
 import { useState, useEffect } from "react";
 
 export default function Page() {
@@ -33,7 +33,7 @@ export default function Page() {
   }, []);
 
   return (
-    <div className="min-h-screen relative">
+    <div className="min-h-screen relative overflow-hidden">
       {/* Magnetic glowing circle */}
       <div
         className="fixed pointer-events-none transition-all duration-300 ease-out z-50"
@@ -51,13 +51,9 @@ export default function Page() {
       
       <Navigation />
       
-      <div className="relative overflow-hidden">
+      <div className="relative min-h-screen">
         <HeroSection />
-        
-        {/* Footer positioned absolutely to overlay the hero section */}
-        <div className="absolute bottom-0 left-0 right-0 z-10">
-          <Footer />
-        </div>
+        <Footer className="absolute bottom-0 left-0 right-0" />
       </div>
     </div>
   );

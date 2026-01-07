@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { Github, Twitter, Linkedin } from "lucide-react";
 
-export function Footer() {
+export function Footer({ className = "" }: { className?: string }) {
   return (
-    <footer className="mt-32">
+    <footer className={`mt-32 ${className}`}>
       <div className="max-w-7xl mx-auto px-8 py-12">
         <div className="flex items-center justify-between">
           {/* Brand */}

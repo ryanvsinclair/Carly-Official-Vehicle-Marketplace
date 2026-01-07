@@ -6,6 +6,7 @@ import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { AutoTrimmedImage } from "@/components/auto-trimmed-image";
 
 interface ListingsListViewProps {
   vehicles: VehicleView[];
@@ -87,8 +88,8 @@ export function ListingsListView({ vehicles, userCoordinates }: ListingsListView
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `${vehicle.year} ${vehicle.make} ${vehicle.model}`,
-          text: `Check out this ${vehicle.year} ${vehicle.make} ${vehicle.model}`,
+          title: `${vehicle.year} ${vehicle.make.charAt(0).toUpperCase() + vehicle.make.slice(1).toLowerCase()} ${vehicle.model}`,
+          text: `Check out this ${vehicle.year} ${vehicle.make.charAt(0).toUpperCase() + vehicle.make.slice(1).toLowerCase()} ${vehicle.model}`,
           url: window.location.href,
         });
       } catch (err) {
@@ -148,16 +149,14 @@ export function ListingsListView({ vehicles, userCoordinates }: ListingsListView
               onMouseLeave={() => setHoveringImage(null)}
               onClick={() => router.push(`/vehicles/${vehicle.id}`)}
             >
-              <img
+              <AutoTrimmedImage
                 src={vehicle.image}
-                alt={`${vehicle.year} ${vehicle.make} ${vehicle.model}`}
+                alt={`${vehicle.year} ${vehicle.make.charAt(0).toUpperCase() + vehicle.make.slice(1).toLowerCase()} ${vehicle.model}`}
                 className={cn(
                   "w-full h-full object-cover transition-all duration-300",
                   isHoveringImage && "blur-sm scale-110"
                 )}
-                onError={(e) => {
-                  e.currentTarget.src = "https://images.unsplash.com/photo-1494976388531-d1058494cdd8?w=800&q=80";
-                }}
+                style={{}}
               />
               {isHoveringImage && (
                 <div className="absolute inset-0 flex items-center justify-center bg-black/40">
@@ -175,7 +174,7 @@ export function ListingsListView({ vehicles, userCoordinates }: ListingsListView
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
                     <h3 className="text-2xl font-light text-zinc-900 dark:text-zinc-100">
-                      {vehicle.year} <span className="capitalize">{vehicle.make?.toLowerCase()}</span> {vehicle.model}
+                      {vehicle.year} {vehicle.make ? vehicle.make.charAt(0).toUpperCase() + vehicle.make.slice(1).toLowerCase() : ''} {vehicle.model}
                     </h3>
                     {vehicle.verification_status === 'verified' && (
                       <Badge className="bg-blue-500/20 text-blue-400 border-blue-500/30 text-xs px-2 py-0.5">

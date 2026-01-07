@@ -2,8 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback, CSSProperties } from 'react';
 import { Navigation } from '@/components/navigation';
-import { Footer } from '@/components/footer';
-import { VinDecoderModal } from '@/components/vin-decoder-modal';
+import { ExpandableVinInput } from '@/components/expandable-vin-input';
 import { PublishChecklistModal } from '@/components/publish-checklist-modal';
 import ImageUploadModal from '@/components/image-upload-modal';
 import { useRouter } from 'next/navigation';
@@ -17,13 +16,17 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import { Toaster } from '@/components/ui/toaster';
 import { VehicleCard } from '@/components/vehicle-card';
+import { useTheme } from 'next-themes';
+import { themes } from '@/lib/themes';
+import { Footer } from '@/components/footer';
 
 export default function GaragePage() {
   const router = useRouter();
   const { toast } = useToast();
+  const { theme } = useTheme();
+  const [mounted, setMounted] = useState(false);
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [vinModalOpen, setVinModalOpen] = useState(false);
   const [vehicles, setVehicles] = useState<any[]>([]);
   const [editingVehicle, setEditingVehicle] = useState<string | null>(null);
   const [editMileage, setEditMileage] = useState<number>(0);
@@ -50,6 +53,7 @@ export default function GaragePage() {
 
 
   useEffect(() => {
+    setMounted(true);
     checkUser();
   }, []);
 
@@ -271,9 +275,21 @@ export default function GaragePage() {
   };
 
   const handleCopyVin = async (vin: string) => {
-    await navigator.clipboard.writeText(vin);
-    setCopiedVin(vin);
-    setTimeout(() => setCopiedVin(null), 2000);
+    try {
+      await navigator.clipboard.writeText(vin);
+      setCopiedVin(vin);
+      setTimeout(() => setCopiedVin(null), 2000);
+      toast({
+        title: "VIN Copied",
+        description: "VIN copied to clipboard",
+      });
+    } catch (error) {
+      toast({
+        title: "Failed to copy",
+        description: "Could not copy VIN to clipboard",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleOpenDocs = (vehicle: any) => {
@@ -492,7 +508,7 @@ export default function GaragePage() {
     }
   };
 
-  if (loading) {
+  if (loading || !mounted) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
@@ -500,8 +516,10 @@ export default function GaragePage() {
     );
   }
 
+  const currentTheme = theme === 'dark' ? themes.dark : themes.light;
+
   return (
-    <div className="min-h-screen bg-[#0A0A0A]">
+    <div className="min-h-screen" style={{ backgroundColor: currentTheme.bg.primary }}>
       <Navigation />
       
       <main>
@@ -511,24 +529,28 @@ export default function GaragePage() {
         <div className="flex justify-between items-center mb-8">
           <div className="flex gap-4">
             {/* View Mode Buttons */}
-            <div className="flex gap-2 bg-white/10 dark:bg-zinc-900/40 backdrop-blur-sm p-1 rounded-lg">
+            <div className="flex gap-2 p-2 rounded-xl" style={{ backgroundColor: currentTheme.bg.secondary }}>
               <button
                 onClick={() => setViewMode('my-listings')}
-                className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-                  viewMode === 'my-listings' 
-                    ? 'bg-gradient-to-r from-red-600 to-yellow-600 text-white' 
-                    : 'text-zinc-700 dark:text-zinc-300 hover:bg-white/20 dark:hover:bg-white/10'
+                className={`flex-1 px-6 py-2 rounded-lg transition-all duration-200 hover:scale-105 font-medium whitespace-nowrap ${
+                  viewMode === 'my-listings' ? 'shadow-sm' : ''
                 }`}
+                style={{
+                  backgroundColor: viewMode === 'my-listings' ? currentTheme.bg.card : 'transparent',
+                  color: viewMode === 'my-listings' ? currentTheme.text.brand : currentTheme.text.secondary,
+                }}
               >
                 My Listings
               </button>
               <button
                 onClick={() => setViewMode('saved')}
-                className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-                  viewMode === 'saved' 
-                    ? 'bg-gradient-to-r from-red-600 to-yellow-600 text-white' 
-                    : 'text-zinc-700 dark:text-zinc-300 hover:bg-white/20 dark:hover:bg-white/10'
+                className={`flex-1 px-6 py-2 rounded-lg transition-all duration-200 hover:scale-105 font-medium whitespace-nowrap ${
+                  viewMode === 'saved' ? 'shadow-sm' : ''
                 }`}
+                style={{
+                  backgroundColor: viewMode === 'saved' ? currentTheme.bg.card : 'transparent',
+                  color: viewMode === 'saved' ? currentTheme.text.brand : currentTheme.text.secondary,
+                }}
               >
                 Saved Vehicles
               </button>
@@ -536,17 +558,7 @@ export default function GaragePage() {
 
           {/* Status Filter Dropdown - Only show for my-listings */}
           </div>
-            <button 
-              onClick={() => {
-                if (viewMode === 'saved') {
-                  setViewMode('my-listings');
-                }
-                setVinModalOpen(true);
-              }}
-              className="px-6 py-3 rounded-full font-medium text-white bg-gradient-to-r from-red-600 to-yellow-600 hover:from-indigo-700 hover:to-violet-700 transition-all"
-            >
-              Upload Vehicle
-            </button>
+            <ExpandableVinInput onVehicleSaved={loadVehicles} />
         </div>
 
         {/* Vehicle Grid */}
@@ -559,10 +571,10 @@ export default function GaragePage() {
 
             return (
               <div>
-                <p className="text-muted-foreground mb-6">{statusDescription}</p>
+                <p style={{ color: currentTheme.text.secondary }} className="mb-6">{statusDescription}</p>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {filteredVehicles.length === 0 ? (
-                    <p className="text-muted-foreground col-span-full text-center py-12">
+                    <p style={{ color: currentTheme.text.secondary }} className="col-span-full text-center py-12">
                       No vehicles found
                     </p>
                   ) : (
@@ -576,11 +588,11 @@ export default function GaragePage() {
                     return (
                     <div
                       key={vehicle.id}
-                      className={`rounded-xl backdrop-blur-xl bg-white/60 dark:bg-zinc-800/60 font-inter overflow-hidden transition-all duration-300 border ${
-                        hoveredVehicle === vehicle.id 
-                          ? 'border-red-500 shadow-[0_0_15px_rgba(79,70,229,0.15)]' 
-                          : 'border-gray-200 dark:border-gray-800'
-                      } hover:border-red-500`}
+                      className="rounded-xl backdrop-blur-xl overflow-hidden transition-all duration-300 border hover:border-red-500"
+                      style={{
+                        backgroundColor: currentTheme.bg.card,
+                        borderColor: hoveredVehicle === vehicle.id ? currentTheme.border.accent : currentTheme.border.default,
+                      }}
                       onMouseEnter={() => setHoveredVehicle(vehicle.id)}
                       onMouseLeave={() => setHoveredVehicle(null)}
                     >
@@ -615,10 +627,7 @@ export default function GaragePage() {
                         )}
                         {!imageUrl && (
                           <div 
-                            className="absolute inset-0"
-                            style={{
-                              background: 'linear-gradient(135deg, rgba(79, 70, 229, 0.5), rgba(168, 85, 247, 0.5))'
-                            }}
+                            className="absolute inset-0 bg-zinc-800"
                           />
                         )}
                         {!imageUrl && (
@@ -652,89 +661,104 @@ export default function GaragePage() {
                       >
                         {/* <div className="absolute inset-0 bg-black/20 dark:bg-black/40 opacity-0 group-hover/bottom:opacity-100 transition-opacity pointer-events-none"></div> */}
                         <div className="space-y-3">
-                        <h3 className="text-base font-semibold">
+                        <h3 className="text-base font-semibold" style={{ color: currentTheme.text.primary }}>
                           {vehicle.year} {vehicle.make} {vehicle.model}
                         </h3>
                         {vehicle.trim && (
-                          <p className="text-base font-light text-zinc-700 dark:text-muted-foreground">{vehicle.trim}</p>
+                          <p className="text-base font-light" style={{ color: currentTheme.text.secondary }}>{vehicle.trim}</p>
                         )}
                         <div className="space-y-2 text-base font-light">
                           <div className="flex justify-between items-center">
-                            <span className="text-zinc-700 dark:text-muted-foreground">VIN:</span>
+                            <span style={{ color: currentTheme.text.secondary }}>VIN:</span>
                             <div className="flex items-center gap-2">
-                              <span className="text-zinc-800/80 dark:text-white/80">{vehicle.vin}</span>
+                              <span style={{ color: currentTheme.text.primary }}>{vehicle.vin}</span>
                               <button
                                 onClick={() => handleCopyVin(vehicle.vin)}
-                                className="p-1 hover:bg-primary/20 rounded transition-colors"
+                                className="p-1 rounded transition-colors"
+                                style={{ color: currentTheme.icon.primary }}
                                 title="Copy VIN"
                               >
                                 {copiedVin === vehicle.vin ? (
                                   <Check className="w-4 h-4 text-green-600" />
                                 ) : (
-                                  <Copy className="w-4 h-4 text-primary" />
+                                  <Copy className="w-4 h-4" />
                                 )}
                               </button>
                             </div>
                           </div>
                           <div className="flex justify-between">
-                            <span className="text-zinc-700 dark:text-muted-foreground">Kilometers:</span>
+                            <span style={{ color: currentTheme.text.secondary }}>Kilometers:</span>
                             {editingVehicle === vehicle.id ? (
                               <div className="flex items-center gap-2">
                                 <input
                                   type="number"
                                   value={editMileage}
                                   onChange={(e) => setEditMileage(parseInt(e.target.value))}
-                                  className="w-24 px-2 py-1 rounded-md bg-white/80 dark:bg-zinc-900/80 border border-border text-base"
+                                  className="w-24 px-2 py-1 rounded-md border text-base"
+                                  style={{
+                                    backgroundColor: currentTheme.bg.secondary,
+                                    borderColor: currentTheme.border.default,
+                                    color: currentTheme.text.primary,
+                                  }}
                                 />
                                 <button
                                   onClick={() => handleUpdateMileage(vehicle.id)}
-                                  className="p-1 hover:bg-green-500/20 rounded transition-colors"
+                                  className="p-1 rounded transition-colors"
                                 >
                                   <Check className="w-4 h-4 text-green-600" />
                                 </button>
                                 <button
                                   onClick={() => setEditingVehicle(null)}
-                                  className="p-1 hover:bg-red-500/20 rounded transition-colors"
+                                  className="p-1 rounded transition-colors"
                                 >
                                   <X className="w-4 h-4 text-red-600" />
                                 </button>
                               </div>
                             ) : (
                               <div className="flex items-center gap-2">
-                                <span className="text-zinc-800/80 dark:text-white/80">{vehicle.mileage?.toLocaleString()} km</span>
+                                <span style={{ color: currentTheme.text.primary }}>{vehicle.mileage?.toLocaleString()} km</span>
                                 <button
                                   onClick={() => {
                                     setEditingVehicle(vehicle.id);
                                     setEditMileage(vehicle.mileage || 0);
                                   }}
-                                  className="p-1 hover:bg-primary/20 rounded transition-colors"
+                                  className="p-1 rounded transition-colors"
+                                  style={{ color: currentTheme.icon.primary }}
                                 >
-                                  <Edit2 className="w-4 h-4 text-primary" />
+                                  <Edit2 className="w-4 h-4" />
                                 </button>
                               </div>
                             )}
                           </div>
                           {vehicle.transmission && (
                             <div className="flex justify-between">
-                              <span className="text-zinc-700 dark:text-muted-foreground">Transmission:</span>
-                              <span className="text-zinc-800/80 dark:text-white/80">{vehicle.transmission.charAt(0).toUpperCase() + vehicle.transmission.slice(1)}</span>
+                              <span style={{ color: currentTheme.text.secondary }}>Transmission:</span>
+                              <span style={{ color: currentTheme.text.primary }}>{vehicle.transmission.charAt(0).toUpperCase() + vehicle.transmission.slice(1)}</span>
                             </div>
                           )}
                           {vehicle.drivetrain && (
                             <div className="flex justify-between">
-                              <span className="text-zinc-700 dark:text-muted-foreground">Drivetrain:</span>
-                              <span className="text-zinc-800/80 dark:text-white/80">{vehicle.drivetrain.toUpperCase()}</span>
+                              <span style={{ color: currentTheme.text.secondary }}>Drivetrain:</span>
+                              <span style={{ color: currentTheme.text.primary }}>{vehicle.drivetrain.toUpperCase()}</span>
                             </div>
                           )}
                           <div className="flex justify-between items-center">
-                            <span className="text-zinc-700 dark:text-muted-foreground">Condition:</span>
-                            <span className={`px-2 py-0.5 rounded-full text-xs font-light ${
-                              vehicle.condition === 'new' 
-                                ? 'bg-red-500/20 text-blue-600 dark:text-blue-400'
-                                : vehicle.condition === 'cpo'
-                                ? 'bg-yellow-500/20 text-purple-600 dark:text-purple-400'
-                                : 'bg-zinc-500/20 text-zinc-600 dark:text-zinc-400'
-                            }`}>
+                            <span style={{ color: currentTheme.text.secondary }}>Condition:</span>
+                            <span 
+                              className="px-2 py-0.5 rounded-full text-xs font-light"
+                              style={{
+                                backgroundColor: vehicle.condition === 'new' 
+                                  ? 'rgba(59, 130, 246, 0.2)'
+                                  : vehicle.condition === 'cpo'
+                                  ? 'rgba(168, 85, 247, 0.2)'
+                                  : currentTheme.badge.inactive,
+                                color: vehicle.condition === 'new'
+                                  ? 'rgb(59, 130, 246)'
+                                  : vehicle.condition === 'cpo'
+                                  ? 'rgb(168, 85, 247)'
+                                  : currentTheme.text.secondary,
+                              }}
+                            >
                               {vehicle.condition === 'new' ? 'New' : vehicle.condition === 'cpo' ? 'CPO' : 'Used'}
                             </span>
                           </div>
@@ -743,7 +767,11 @@ export default function GaragePage() {
                             <div className="flex gap-2.5">
                             <button 
                               onClick={() => handleOpenDocs(vehicle)}
-                              className="w-10 h-10 rounded-full bg-red-500/60 text-white hover:opacity-80 transition-opacity flex items-center justify-center"
+                              className="w-10 h-10 rounded-full flex items-center justify-center transition-opacity"
+                              style={{
+                                backgroundColor: currentTheme.badge.bg,
+                                color: currentTheme.badge.text,
+                              }}
                               title="Docs"
                             >
                               <FileText className="w-4 h-4" />
@@ -753,7 +781,11 @@ export default function GaragePage() {
                                 setSelectedVehicleForImages(vehicle);
                                 setImageManagementOpen(true);
                               }}
-                              className="w-10 h-10 rounded-full border border-indigo-600 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-600/10 transition-colors flex items-center justify-center"
+                              className="w-10 h-10 rounded-full border flex items-center justify-center transition-colors"
+                              style={{
+                                borderColor: currentTheme.border.accent,
+                                color: currentTheme.icon.primary,
+                              }}
                               title="Images"
                             >
                               <Images className="w-4 h-4" />
@@ -761,7 +793,11 @@ export default function GaragePage() {
                             {vehicle.status === 'published' ? (
                               <button 
                                 onClick={() => handleUnpublish(vehicle.id)}
-                                className="w-10 h-10 rounded-full border border-red-600 text-red-600 dark:text-red-400 hover:bg-red-600/10 transition-colors flex items-center justify-center"
+                                className="w-10 h-10 rounded-full border flex items-center justify-center transition-colors"
+                                style={{
+                                  borderColor: 'rgb(220, 38, 38)',
+                                  color: 'rgb(220, 38, 38)',
+                                }}
                                 title="Remove Listing"
                               >
                                 <Trash2 className="w-4 h-4" />
@@ -772,18 +808,28 @@ export default function GaragePage() {
                                   setSelectedVehicleForPublish(vehicle);
                                   setPublishModalOpen(true);
                                 }}
-                                className="w-10 h-10 rounded-full border border-indigo-600 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-600/10 transition-colors flex items-center justify-center"
+                                className="w-10 h-10 rounded-full border flex items-center justify-center transition-colors"
+                                style={{
+                                  borderColor: currentTheme.border.accent,
+                                  color: currentTheme.icon.primary,
+                                }}
                                 title="Publish"
                               >
                                 <Upload className="w-4 h-4" />
                               </button>
                             )}
                             </div>
-                          <span className={`inline-block px-3 py-1 rounded-full text-base font-light ${
-                            vehicle.status === 'published' 
-                              ? 'bg-green-500/20 text-green-600 dark:text-green-400'
-                              : 'bg-yellow-500/20 text-yellow-600 dark:text-yellow-400'
-                          }`}>
+                          <span 
+                            className="inline-block px-3 py-1 rounded-full text-base font-light"
+                            style={{
+                              backgroundColor: vehicle.status === 'published' 
+                                ? 'rgba(34, 197, 94, 0.2)'
+                                : 'rgba(234, 179, 8, 0.2)',
+                              color: vehicle.status === 'published'
+                                ? (theme === 'dark' ? 'rgb(74, 222, 128)' : 'rgb(22, 163, 74)')
+                                : (theme === 'dark' ? 'rgb(250, 204, 21)' : 'rgb(161, 98, 7)'),
+                            }}
+                          >
                             {vehicle.status === 'published' ? 'Published' : 'Staged'}
                           </span>
                         </div>
@@ -860,16 +906,19 @@ export default function GaragePage() {
         </div>
       </main>
 
-      <VinDecoderModal 
-        open={vinModalOpen} 
-        onOpenChange={setVinModalOpen}
-        onVehicleSaved={loadVehicles}
-      />
-
       <Dialog open={docsModalOpen} onOpenChange={setDocsModalOpen}>
-        <DialogContent className="sm:max-w-[600px] bg-white/95 dark:bg-zinc-900/95 backdrop-blur-xl border border-zinc-200/20 dark:border-zinc-800/20">
+        <DialogContent 
+          className="sm:max-w-[600px] border"
+          style={{
+            backgroundColor: currentTheme.bg.card,
+            borderColor: currentTheme.border.default,
+          }}
+        >
           <DialogHeader>
-            <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-red-600 to-yellow-600 bg-clip-text text-transparent">
+            <DialogTitle 
+              className="text-2xl font-bold"
+              style={{ color: currentTheme.text.brand }}
+            >
               Upload Vehicle Documents
             </DialogTitle>
           </DialogHeader>
@@ -960,55 +1009,90 @@ export default function GaragePage() {
         </DialogContent>
       </Dialog>
 
-      {/* VIN Details Modal */}
       <Dialog open={vinDetailsModalOpen} onOpenChange={setVinDetailsModalOpen}>
-        <DialogContent className="max-w-lg bg-white/95 dark:bg-zinc-900/95 backdrop-blur-xl border-red-500/20">
+        <DialogContent 
+          className="max-w-lg border"
+          style={{
+            backgroundColor: currentTheme.bg.card,
+            borderColor: currentTheme.border.default,
+          }}
+        >
           <DialogHeader>
-            <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-red-600 to-yellow-600 bg-clip-text text-transparent">
+            <DialogTitle 
+              className="text-2xl font-bold"
+              style={{ color: currentTheme.text.brand }}
+            >
               Complete VIN Decode
             </DialogTitle>
           </DialogHeader>
           {selectedVehicleForDetails && (
             <div className="space-y-4 mt-4">
-              <div className="p-4 rounded-lg bg-gradient-to-r from-red-500/10 to-violet-500/10 border border-red-500/30">
+              <div 
+                className="p-4 rounded-lg border"
+                style={{
+                  backgroundColor: 'rgba(220, 38, 38, 0.1)',
+                  borderColor: 'rgba(220, 38, 38, 0.3)',
+                }}
+              >
                 <div className="space-y-3">
-                  <div className="flex justify-between items-center py-2 border-b border-red-500/20">
-                    <span className="text-sm font-medium text-zinc-600 dark:text-zinc-400">VIN</span>
-                    <span className="font-mono text-sm font-semibold">{selectedVehicleForDetails.vin}</span>
+                  <div 
+                    className="flex justify-between items-center py-2 border-b"
+                    style={{ borderColor: 'rgba(220, 38, 38, 0.2)' }}
+                  >
+                    <span className="text-sm font-medium" style={{ color: currentTheme.text.secondary }}>VIN</span>
+                    <span className="font-mono text-sm font-semibold" style={{ color: currentTheme.text.primary }}>{selectedVehicleForDetails.vin}</span>
                   </div>
-                  <div className="flex justify-between items-center py-2 border-b border-red-500/20">
-                    <span className="text-sm font-medium text-zinc-600 dark:text-zinc-400">Make</span>
-                    <span className="font-semibold">{selectedVehicleForDetails.make}</span>
+                  <div 
+                    className="flex justify-between items-center py-2 border-b"
+                    style={{ borderColor: 'rgba(220, 38, 38, 0.2)' }}
+                  >
+                    <span className="text-sm font-medium" style={{ color: currentTheme.text.secondary }}>Make</span>
+                    <span className="font-semibold" style={{ color: currentTheme.text.primary }}>{selectedVehicleForDetails.make}</span>
                   </div>
-                  <div className="flex justify-between items-center py-2 border-b border-red-500/20">
-                    <span className="text-sm font-medium text-zinc-600 dark:text-zinc-400">Model</span>
-                    <span className="font-semibold">{selectedVehicleForDetails.model}</span>
+                  <div 
+                    className="flex justify-between items-center py-2 border-b"
+                    style={{ borderColor: 'rgba(220, 38, 38, 0.2)' }}
+                  >
+                    <span className="text-sm font-medium" style={{ color: currentTheme.text.secondary }}>Model</span>
+                    <span className="font-semibold" style={{ color: currentTheme.text.primary }}>{selectedVehicleForDetails.model}</span>
                   </div>
-                  <div className="flex justify-between items-center py-2 border-b border-red-500/20">
-                    <span className="text-sm font-medium text-zinc-600 dark:text-zinc-400">Year</span>
-                    <span className="font-semibold">{selectedVehicleForDetails.year}</span>
+                  <div 
+                    className="flex justify-between items-center py-2 border-b"
+                    style={{ borderColor: 'rgba(220, 38, 38, 0.2)' }}
+                  >
+                    <span className="text-sm font-medium" style={{ color: currentTheme.text.secondary }}>Year</span>
+                    <span className="font-semibold" style={{ color: currentTheme.text.primary }}>{selectedVehicleForDetails.year}</span>
                   </div>
                   {selectedVehicleForDetails.trim && (
-                    <div className="flex justify-between items-center py-2 border-b border-red-500/20">
-                      <span className="text-sm font-medium text-zinc-600 dark:text-zinc-400">Trim</span>
-                      <span className="font-semibold">{selectedVehicleForDetails.trim}</span>
+                    <div 
+                      className="flex justify-between items-center py-2 border-b"
+                      style={{ borderColor: 'rgba(220, 38, 38, 0.2)' }}
+                    >
+                      <span className="text-sm font-medium" style={{ color: currentTheme.text.secondary }}>Trim</span>
+                      <span className="font-semibold" style={{ color: currentTheme.text.primary }}>{selectedVehicleForDetails.trim}</span>
                     </div>
                   )}
                   {selectedVehicleForDetails.transmission && (
-                    <div className="flex justify-between items-center py-2 border-b border-red-500/20">
-                      <span className="text-sm font-medium text-zinc-600 dark:text-zinc-400">Transmission</span>
-                      <span className="font-semibold">{selectedVehicleForDetails.transmission.charAt(0).toUpperCase() + selectedVehicleForDetails.transmission.slice(1)}</span>
+                    <div 
+                      className="flex justify-between items-center py-2 border-b"
+                      style={{ borderColor: 'rgba(220, 38, 38, 0.2)' }}
+                    >
+                      <span className="text-sm font-medium" style={{ color: currentTheme.text.secondary }}>Transmission</span>
+                      <span className="font-semibold" style={{ color: currentTheme.text.primary }}>{selectedVehicleForDetails.transmission.charAt(0).toUpperCase() + selectedVehicleForDetails.transmission.slice(1)}</span>
                     </div>
                   )}
                   {selectedVehicleForDetails.drivetrain && (
-                    <div className="flex justify-between items-center py-2 border-b border-red-500/20">
-                      <span className="text-sm font-medium text-zinc-600 dark:text-zinc-400">Drivetrain</span>
-                      <span className="font-semibold">{selectedVehicleForDetails.drivetrain.toUpperCase()}</span>
+                    <div 
+                      className="flex justify-between items-center py-2 border-b"
+                      style={{ borderColor: 'rgba(220, 38, 38, 0.2)' }}
+                    >
+                      <span className="text-sm font-medium" style={{ color: currentTheme.text.secondary }}>Drivetrain</span>
+                      <span className="font-semibold" style={{ color: currentTheme.text.primary }}>{selectedVehicleForDetails.drivetrain.toUpperCase()}</span>
                     </div>
                   )}
                   <div className="flex justify-between items-center py-2">
-                    <span className="text-sm font-medium text-zinc-600 dark:text-zinc-400">Kilometers</span>
-                    <span className="font-semibold">{selectedVehicleForDetails.mileage?.toLocaleString()} km</span>
+                    <span className="text-sm font-medium" style={{ color: currentTheme.text.secondary }}>Kilometers</span>
+                    <span className="font-semibold" style={{ color: currentTheme.text.primary }}>{selectedVehicleForDetails.mileage?.toLocaleString()} km</span>
                   </div>
                 </div>
               </div>
